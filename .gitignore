@@ -1,0 +1,34 @@
+# OS & Editor
+.DS_Store
+Thumbs.db
+*.log
+*.tmp
+.vscode/
+.idea/
+
+# Environment variables (keep .env.example tracked)
+.env
+.env.local
+.env.*.local
+frontend/.env
+frontend/.env*.local
+backend/.env
+backend/.env*.local
+
+# Frontend (Next.js / Bun / Node)
+frontend/node_modules/
+frontend/.next/
+frontend/out/
+frontend/build/
+frontend/next-env.d.ts
+frontend/.vercel
+
+# Backend (Go / SQLite / Uploads / Compiled Binaries)
+backend/*.exe
+backend/bin/
+backend/shobdeal-server
+backend/data/
+*.db
+*.db-wal
+*.db-shm
+backend/uploads/
