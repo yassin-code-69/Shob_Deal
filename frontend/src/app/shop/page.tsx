@@ -4,6 +4,10 @@ import React, { Suspense, useEffect, useState } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import { Search, SlidersHorizontal } from "lucide-react";
 import { api } from "@/lib/api";
+import {
+  HEADER_FILTER_TABS,
+  filterProductsByHeaderTab,
+} from "@/data/navigation";
 import { ProductCard } from "@/components/ProductCard";
 import type { Category, Product } from "@/types";
 
@@ -33,14 +37,19 @@ function ShopContent() {
 
   useEffect(() => {
     setLoading(true);
+    const isHeaderTab = HEADER_FILTER_TABS.some((t) => t.id === selectedCat);
     api
       .getProducts({
-        category: selectedCat,
+        category: isHeaderTab ? "all" : selectedCat,
         search: searchTerm,
         sale: onlySale,
         sort: sortBy,
       })
-      .then(setProducts)
+      .then((res) =>
+        setProducts(
+          isHeaderTab ? filterProductsByHeaderTab(res, selectedCat) : res
+        )
+      )
       .catch(() => setProducts([]))
       .finally(() => setLoading(false));
   }, [selectedCat, searchTerm, sortBy, onlySale]);
@@ -65,7 +74,8 @@ function ShopContent() {
           <h1 className="font-serif text-4xl sm:text-5xl text-[#0a0a0a]">
             {selectedCat === "all"
               ? "All Curated Editions"
-              : categories.find((c) => c.slug === selectedCat)?.name ||
+              : HEADER_FILTER_TABS.find((t) => t.id === selectedCat)?.label ||
+                categories.find((c) => c.slug === selectedCat)?.name ||
                 "Collection"}
           </h1>
           <p className="text-xs text-[#6d6b66] max-w-md">
@@ -91,18 +101,18 @@ function ShopContent() {
           >
             All
           </button>
-          {categories.map((cat) => (
+          {HEADER_FILTER_TABS.map((tab) => (
             <button
-              key={cat.id}
+              key={tab.id}
               type="button"
-              onClick={() => handleCatChange(cat.slug)}
+              onClick={() => handleCatChange(tab.id)}
               className={`px-4 py-2 text-[11px] font-semibold uppercase tracking-[0.14em] transition-colors cursor-pointer ${
-                selectedCat === cat.slug
+                selectedCat === tab.id
                   ? "bg-[#173530] text-white"
                   : "bg-[#f6f5f2] text-[#0a0a0a] hover:bg-[#e6e4df]"
               }`}
             >
-              {cat.name}
+              {tab.label}
             </button>
           ))}
         </div>

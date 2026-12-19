@@ -35,6 +35,51 @@ export interface MainNavCategory {
   };
 }
 
+export interface HeaderFilterTab {
+  id: string;
+  label: string;
+  categorySlugs: string[];
+}
+
+/** Shared filter tabs matching the exact 6 header headings for Home & Shop filter pills. */
+export const HEADER_FILTER_TABS: HeaderFilterTab[] = [
+  {
+    id: "home-decor",
+    label: "Home Decor",
+    categorySlugs: [
+      "islamic-calligraphy",
+      "wall-art-frames",
+      "nikahnama-memory",
+      "gallery-sets",
+    ],
+  },
+  {
+    id: "gift-boxes",
+    label: "Gift Boxes",
+    categorySlugs: ["gift-hampers", "nikahnama-memory"],
+  },
+  { id: "chocolate-box", label: "Chocolate Box", categorySlugs: [] },
+  { id: "pantry", label: "Pantry", categorySlugs: [] },
+  {
+    id: "corporate-gifting",
+    label: "Corporate Gifting",
+    categorySlugs: ["corporate-gifting"],
+  },
+  { id: "the-journal", label: "The Journal", categorySlugs: [] },
+];
+
+export function filterProductsByHeaderTab<T extends { categorySlug: string }>(
+  products: T[],
+  tabOrSlug: string
+): T[] {
+  if (tabOrSlug === "all") return products;
+  const tab = HEADER_FILTER_TABS.find((t) => t.id === tabOrSlug);
+  if (tab) {
+    return products.filter((p) => tab.categorySlugs.includes(p.categorySlug));
+  }
+  return products.filter((p) => p.categorySlug === tabOrSlug);
+}
+
 /**
  * Exact sequence & spelling specified for ShobDeal's main navigation.
  * Every href maps strictly to an existing route, category slug, or product slug in this project.

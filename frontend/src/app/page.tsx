@@ -14,6 +14,10 @@ import {
   Star,
 } from "lucide-react";
 import { api } from "@/lib/api";
+import {
+  HEADER_FILTER_TABS,
+  filterProductsByHeaderTab,
+} from "@/data/navigation";
 import { ProductCard } from "@/components/ProductCard";
 import type { Category, Product } from "@/types";
 
@@ -36,7 +40,7 @@ export default function HomePage() {
   const filteredProducts =
     activeCategory === "all"
       ? products.slice(0, 8)
-      : products.filter((p) => p.categorySlug === activeCategory);
+      : filterProductsByHeaderTab(products, activeCategory).slice(0, 8);
 
   return (
     <div className="bg-white">
@@ -232,25 +236,25 @@ export default function HomePage() {
               <span className="relative z-10">Featured All</span>
             </button>
 
-            {categories.slice(0, 4).map((cat) => (
+            {HEADER_FILTER_TABS.map((tab) => (
               <button
-                key={cat.slug}
+                key={tab.id}
                 type="button"
-                onClick={() => setActiveCategory(cat.slug)}
+                onClick={() => setActiveCategory(tab.id)}
                 className={`relative px-4 py-2 text-[11px] font-semibold uppercase tracking-[0.14em] transition-colors cursor-pointer ${
-                  activeCategory === cat.slug
+                  activeCategory === tab.id
                     ? "text-white"
                     : "text-[#0a0a0a] bg-[#f6f5f2] hover:bg-[#eceae4]"
                 }`}
               >
-                {activeCategory === cat.slug && (
+                {activeCategory === tab.id && (
                   <motion.span
                     layoutId="homeFilterPill"
                     className="absolute inset-0 bg-[#173530]"
                     transition={{ type: "spring", bounce: 0.2, duration: 0.45 }}
                   />
                 )}
-                <span className="relative z-10">{cat.name}</span>
+                <span className="relative z-10">{tab.label}</span>
               </button>
             ))}
           </div>
@@ -265,6 +269,17 @@ export default function HomePage() {
                 <div className="h-3 w-1/2 bg-[#f3f1ec] animate-pulse" />
               </div>
             ))}
+          </div>
+        ) : filteredProducts.length === 0 ? (
+          <div className="border border-[#e6e4df] bg-[#faf9f7] py-14 px-6 text-center">
+            <p className="font-serif text-2xl text-[#0a0a0a]">
+              {HEADER_FILTER_TABS.find((t) => t.id === activeCategory)?.label} —
+              Collection Coming Soon
+            </p>
+            <p className="mt-2 text-xs text-[#6d6b66]">
+              Explore our active editions or request a custom order from our
+              Dhaka studio.
+            </p>
           </div>
         ) : (
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-x-4 gap-y-10 sm:gap-x-6">
