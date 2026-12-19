@@ -42,11 +42,8 @@ export function Footer() {
                     {cat.label}
                   </Link>
                 ) : (
-                  <span className="inline-flex items-center gap-2 text-white/45 cursor-default">
-                    <span>{cat.label}</span>
-                    <span className="text-[9px] uppercase tracking-[0.14em] border border-white/15 px-1.5 py-[1px] text-white/40">
-                      Soon
-                    </span>
+                  <span className="text-white/80 cursor-default">
+                    {cat.label}
                   </span>
                 )}
               </li>
