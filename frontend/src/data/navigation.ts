@@ -312,9 +312,9 @@ export const MAIN_NAV_CATEGORIES: MainNavCategory[] = [
       {
         heading: "Featured Collections",
         items: [
-          { label: "Islamic Calligraphy", href: "/shop?category=islamic-calligraphy" },
-          { label: "Wall Art & Frames", href: "/shop?category=wall-art-frames" },
-          { label: "Gallery Wall Sets", href: "/shop?category=gallery-sets" },
+          { label: "Home Decor", href: "/shop?category=home-decor" },
+          { label: "Gift Boxes", href: "/shop?category=gift-boxes" },
+          { label: "Corporate Gifting", href: "/custom-gifting" },
           { label: "View All", href: "/shop", isViewAll: true },
         ],
       },
