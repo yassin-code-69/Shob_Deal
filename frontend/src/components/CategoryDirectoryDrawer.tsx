@@ -10,9 +10,10 @@ import {
   Sparkles,
   X,
 } from "lucide-react";
-import { MAIN_NAV_CATEGORIES } from "@/data/navigation";
-import { api } from "@/lib/api";
-import type { Category } from "@/types";
+import {
+  HEADER_FILTER_TABS,
+  MAIN_NAV_CATEGORIES,
+} from "@/data/navigation";
 import { BrandLogo } from "./BrandLogo";
 
 interface CategoryDirectoryDrawerProps {
@@ -24,18 +25,9 @@ export function CategoryDirectoryDrawer({
   open,
   onClose,
 }: CategoryDirectoryDrawerProps) {
-  const [liveCategories, setLiveCategories] = useState<Category[]>([]);
   // Mobile/accordion expansion state
   const [expandedMain, setExpandedMain] = useState<string | null>("home-decor");
   const [expandedCol, setExpandedCol] = useState<string | null>("home-decor::Art");
-
-  useEffect(() => {
-    if (!open) return;
-    api
-      .getCategories()
-      .then(setLiveCategories)
-      .catch(() => {});
-  }, [open]);
 
   useEffect(() => {
     if (!open) return;
@@ -320,33 +312,31 @@ export function CategoryDirectoryDrawer({
                 })}
               </div>
 
-              {/* Live Storefront Collections from Backend DB (catches any category not in main nav) */}
-              {liveCategories.length > 0 && (
-                <section className="mt-8 pt-8 border-t border-[#e6e4df]">
-                  <h2 className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#173530] mb-4">
-                    All Live Storefront Collections
-                  </h2>
-                  <div className="flex flex-wrap gap-2">
+              {/* Storefront Collections synced with main header navigation */}
+              <section className="mt-8 pt-8 border-t border-[#e6e4df]">
+                <h2 className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#173530] mb-4">
+                  All Live Storefront Collections
+                </h2>
+                <div className="flex flex-wrap gap-2">
+                  <Link
+                    href="/shop"
+                    onClick={onClose}
+                    className="border border-[#173530] bg-[#173530] text-white px-3.5 py-1.5 text-[12px] italic font-serif hover:bg-[#102723] transition-colors"
+                  >
+                    Browse All Editions
+                  </Link>
+                  {HEADER_FILTER_TABS.map((tab) => (
                     <Link
-                      href="/shop"
+                      key={tab.id}
+                      href={`/shop?category=${tab.id}`}
                       onClick={onClose}
-                      className="border border-[#173530] bg-[#173530] text-white px-3.5 py-1.5 text-[12px] italic font-serif hover:bg-[#102723] transition-colors"
+                      className="border border-[#dcdad4] bg-white px-3.5 py-1.5 text-[12px] text-[#2c2c29] hover:border-[#173530] hover:text-[#173530] transition-colors"
                     >
-                      Browse All Editions
+                      {tab.label}
                     </Link>
-                    {liveCategories.map((cat) => (
-                      <Link
-                        key={cat.id}
-                        href={`/shop?category=${cat.slug}`}
-                        onClick={onClose}
-                        className="border border-[#dcdad4] bg-white px-3.5 py-1.5 text-[12px] text-[#2c2c29] hover:border-[#173530] hover:text-[#173530] transition-colors"
-                      >
-                        {cat.name}
-                      </Link>
-                    ))}
-                  </div>
-                </section>
-              )}
+                  ))}
+                </div>
+              </section>
             </div>
 
             {/* Footer Utility Strip */}
