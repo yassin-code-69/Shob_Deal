@@ -326,7 +326,7 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* 5. Deep Forest-Teal Bespoke Nikahnama & Corporate Split Section */}
+      {/* 5. Deep Forest-Teal Corporate Bulk Gifting & Custom Studio Split Section */}
       <section className="bg-[#173530] text-white py-20">
         <div className="mx-auto max-w-[1440px] px-4 sm:px-8 grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
           <div className="lg:col-span-5 space-y-5">
@@ -334,18 +334,18 @@ export default function HomePage() {
               Bespoke Studio · Dhaka
             </span>
             <h2 className="font-serif text-4xl sm:text-5xl leading-[1.08]">
-              Corporate Bulk Gifting &amp; Heirloom Nikahnamas
+              Corporate Bulk Gifting &amp; Brand Personalization
             </h2>
             <p className="text-sm sm:text-base text-white/80 leading-relaxed">
-              From 50+ logo-debossed executive leather diary hampers to a single
-              gold-bordered Nikahnama framed for a wedding morning—our Dhaka
-              atelier handles design proofs, custom sizing, and doorstep
-              delivery.
+              From 50+ logo-debossed executive leather diary hampers to tailored
+              client appreciation boxes and custom-sized wall frames—our Dhaka
+              atelier handles design proofs, brand personalization, and
+              doorstep delivery.
             </p>
             <ul className="space-y-2.5 text-sm text-white/85 pt-2">
               <li className="flex items-center gap-2.5">
                 <CheckCircle2 className="h-4 w-4 text-[#d9b38c] shrink-0" />
-                Free digital layout preview prior to framing
+                Free digital layout preview prior to production
               </li>
               <li className="flex items-center gap-2.5">
                 <CheckCircle2 className="h-4 w-4 text-[#d9b38c] shrink-0" />
@@ -364,31 +364,31 @@ export default function HomePage() {
                 Request Custom Quote
               </Link>
               <Link
-                href="/products/bespoke-nikahnama-heirloom-frame"
+                href="/shop?category=corporate-gifting"
                 className="border border-white/40 text-white hover:bg-white/10 px-6 py-3.5 text-xs font-semibold uppercase tracking-[0.18em] transition-colors"
               >
-                Customize Nikahnama
+                Explore Corporate Hampers
               </Link>
             </div>
           </div>
 
           <div className="lg:col-span-7 grid grid-cols-2 gap-4">
             <Link
-              href="/products/bespoke-nikahnama-heirloom-frame"
+              href="/products/custom-leather-journal-gift-set"
               className="group relative aspect-[3/4] overflow-hidden bg-black/20"
             >
               <img
-                src="/images/curated/nikahnama-frame.jpg"
-                alt="Bespoke Nikahnama Frame"
+                src="/images/shobdeal/corporate-gift-diary.jpg"
+                alt="Monogrammed Leather Journal & Ribbon Box"
                 className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
               />
               <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-transparent" />
               <div className="absolute bottom-4 left-4 right-4">
                 <p className="text-[10px] uppercase tracking-[0.18em] text-[#d9b38c]">
-                  Wedding Heirloom
+                  Custom Branding
                 </p>
                 <p className="font-serif text-xl mt-0.5">
-                  Bespoke Nikahnama Frame
+                  Monogrammed Journal Box
                 </p>
               </div>
             </Link>
