@@ -14,11 +14,16 @@ import (
 func main() {
 	cfg := config.Load()
 
-	conn, err := db.Open(cfg.DBPath)
+	conn, err := db.Open(cfg.DatabaseURL, cfg.DBPath)
 	if err != nil {
 		log.Fatalf("database init failed: %v", err)
 	}
 	defer conn.Close()
+	if conn.IsPostgres {
+		log.Printf("Connected to PostgreSQL database (DATABASE_URL)")
+	} else {
+		log.Printf("Connected to local SQLite database (%s)", cfg.DBPath)
+	}
 
 	if err := db.Seed(conn, cfg); err != nil {
 		log.Fatalf("database seed failed: %v", err)

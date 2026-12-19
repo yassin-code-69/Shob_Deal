@@ -1,7 +1,6 @@
 package db
 
 import (
-	"database/sql"
 	"encoding/json"
 	"fmt"
 
@@ -10,7 +9,7 @@ import (
 	"shobdeal-backend/internal/models"
 )
 
-func Seed(conn *sql.DB, cfg config.Config) error {
+func Seed(conn *DB, cfg config.Config) error {
 	// 1. Admin user
 	var adminCount int
 	if err := conn.QueryRow(`SELECT COUNT(*) FROM admin_users`).Scan(&adminCount); err != nil {
@@ -398,7 +397,7 @@ func Seed(conn *sql.DB, cfg config.Config) error {
 		}
 
 		for _, o := range demoOrders {
-			res, err := conn.Exec(`
+			orderID, err := conn.InsertID(`
 				INSERT INTO orders (
 					order_code, customer_name, customer_phone, customer_email,
 					address, city, delivery_zone, payment_method,
@@ -414,7 +413,6 @@ func Seed(conn *sql.DB, cfg config.Config) error {
 			if err != nil {
 				return fmt.Errorf("seed order %s: %w", o.code, err)
 			}
-			orderID, _ := res.LastInsertId()
 			_, err = conn.Exec(`
 				INSERT INTO order_items (
 					order_id, product_id, product_slug, title, image_url,

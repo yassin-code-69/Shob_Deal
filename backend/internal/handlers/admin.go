@@ -1,7 +1,6 @@
 package handlers
 
 import (
-	"database/sql"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -15,11 +14,12 @@ import (
 	"golang.org/x/crypto/bcrypt"
 	"shobdeal-backend/internal/auth"
 	"shobdeal-backend/internal/config"
+	"shobdeal-backend/internal/db"
 	"shobdeal-backend/internal/models"
 )
 
 type AdminHandler struct {
-	DB  *sql.DB
+	DB  *db.DB
 	Cfg config.Config
 }
 
@@ -207,7 +207,7 @@ func (h *AdminHandler) CreateProduct(w http.ResponseWriter, r *http.Request) {
 		active = 1
 	}
 
-	res, err := h.DB.Exec(`
+	id, err := h.DB.InsertID(`
 		INSERT INTO products (
 			title, slug, sku, category_slug, subtitle, description,
 			base_price, compare_at_price, badge,
@@ -224,7 +224,7 @@ func (h *AdminHandler) CreateProduct(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, "failed to create product (slug may already exist)")
 		return
 	}
-	p.ID, _ = res.LastInsertId()
+	p.ID = id
 	writeJSON(w, http.StatusCreated, p)
 }
 
@@ -328,7 +328,7 @@ func (h *AdminHandler) CreateCategory(w http.ResponseWriter, r *http.Request) {
 	if strings.TrimSpace(c.Slug) == "" {
 		c.Slug = slugify(c.Name)
 	}
-	res, err := h.DB.Exec(
+	id, err := h.DB.InsertID(
 		`INSERT INTO categories (name, slug, description, image_url, sort_order) VALUES (?, ?, ?, ?, ?)`,
 		c.Name, c.Slug, c.Description, c.ImageURL, c.SortOrder,
 	)
@@ -336,7 +336,7 @@ func (h *AdminHandler) CreateCategory(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, "failed to create category")
 		return
 	}
-	c.ID, _ = res.LastInsertId()
+	c.ID = id
 	writeJSON(w, http.StatusCreated, c)
 }
 

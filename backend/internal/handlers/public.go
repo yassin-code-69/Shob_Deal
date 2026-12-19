@@ -6,11 +6,12 @@ import (
 	"net/http"
 	"strings"
 
+	"shobdeal-backend/internal/db"
 	"shobdeal-backend/internal/models"
 )
 
 type PublicHandler struct {
-	DB *sql.DB
+	DB *db.DB
 }
 
 func (h *PublicHandler) Health(w http.ResponseWriter, r *http.Request) {
@@ -94,7 +95,7 @@ func (h *PublicHandler) ListProducts(w http.ResponseWriter, r *http.Request) {
 	}
 	if search != "" {
 		like := "%" + search + "%"
-		query += ` AND (p.title LIKE ? OR p.subtitle LIKE ? OR p.description LIKE ? OR p.sku LIKE ?)`
+		query += ` AND (LOWER(p.title) LIKE LOWER(?) OR LOWER(p.subtitle) LIKE LOWER(?) OR LOWER(p.description) LIKE LOWER(?) OR LOWER(p.sku) LIKE LOWER(?))`
 		args = append(args, like, like, like, like)
 	}
 
@@ -253,7 +254,7 @@ func (h *PublicHandler) CreateOrder(w http.ResponseWriter, r *http.Request) {
 		wrapFeeSetting = 60
 	}
 
-	tx, err := h.DB.Begin()
+	tx, err := h.DB.BeginTxCompat()
 	if err != nil {
 		writeError(w, http.StatusInternalServerError, "failed to start transaction")
 		return
@@ -332,7 +333,7 @@ func (h *PublicHandler) CreateOrder(w http.ResponseWriter, r *http.Request) {
 		hidePriceInt = 1
 	}
 
-	res, err := tx.Exec(`
+	orderID, err := tx.InsertID(`
 		INSERT INTO orders (
 			order_code, customer_name, customer_phone, customer_email,
 			address, city, delivery_zone, payment_method,
@@ -349,12 +350,11 @@ func (h *PublicHandler) CreateOrder(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusInternalServerError, "failed to create order")
 		return
 	}
-	orderID, _ := res.LastInsertId()
 
 	for i := range resolvedItems {
 		it := &resolvedItems[i]
 		it.OrderID = orderID
-		itemRes, err := tx.Exec(`
+		itemID, err := tx.InsertID(`
 			INSERT INTO order_items (
 				order_id, product_id, product_slug, title, image_url,
 				finish, size_label, unit_price, quantity, custom_note
@@ -364,7 +364,7 @@ func (h *PublicHandler) CreateOrder(w http.ResponseWriter, r *http.Request) {
 			writeError(w, http.StatusInternalServerError, "failed to insert order item")
 			return
 		}
-		it.ID, _ = itemRes.LastInsertId()
+		it.ID = itemID
 	}
 
 	if err := tx.Commit(); err != nil {
@@ -451,7 +451,7 @@ func (h *PublicHandler) CreateInquiry(w http.ResponseWriter, r *http.Request) {
 		req.InquiryType = "Corporate Gifting"
 	}
 
-	res, err := h.DB.Exec(`
+	id, err := h.DB.InsertID(`
 		INSERT INTO custom_inquiries (name, company, phone, email, inquiry_type, quantity, budget_range, details, status)
 		VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'new')
 	`, req.Name, strings.TrimSpace(req.Company), req.Phone, strings.TrimSpace(req.Email), req.InquiryType, req.Quantity, req.BudgetRange, strings.TrimSpace(req.Details))
@@ -459,7 +459,7 @@ func (h *PublicHandler) CreateInquiry(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusInternalServerError, "failed to submit inquiry")
 		return
 	}
-	req.ID, _ = res.LastInsertId()
+	req.ID = id
 	req.Status = "new"
 	writeJSON(w, http.StatusCreated, req)
 }

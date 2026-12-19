@@ -2,7 +2,6 @@ package handlers
 
 import (
 	"crypto/rand"
-	"database/sql"
 	"encoding/json"
 	"fmt"
 	"math/big"
@@ -11,6 +10,7 @@ import (
 	"strings"
 	"time"
 
+	"shobdeal-backend/internal/db"
 	"shobdeal-backend/internal/models"
 )
 
@@ -83,7 +83,7 @@ func scanProduct(rows interface {
 	return p, nil
 }
 
-func loadOrderItems(conn *sql.DB, orderID int64) ([]models.OrderItem, error) {
+func loadOrderItems(conn *db.DB, orderID int64) ([]models.OrderItem, error) {
 	rows, err := conn.Query(`
 		SELECT id, order_id, product_id, product_slug, title, image_url,
 		       finish, size_label, unit_price, quantity, custom_note

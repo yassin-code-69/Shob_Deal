@@ -5,34 +5,190 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
 
+	_ "github.com/jackc/pgx/v5/stdlib"
 	_ "modernc.org/sqlite"
 )
 
-func Open(dbPath string) (*sql.DB, error) {
+// Open connects to Supabase PostgreSQL when databaseURL is non-empty,
+// otherwise falls back to local SQLite at dbPath.
+func Open(databaseURL, dbPath string) (*DB, error) {
+	if strings.TrimSpace(databaseURL) != "" {
+		raw, err := sql.Open("pgx", databaseURL)
+		if err != nil {
+			return nil, fmt.Errorf("open postgres: %w", err)
+		}
+		raw.SetMaxOpenConns(10)
+		raw.SetMaxIdleConns(2)
+
+		if err := raw.Ping(); err != nil {
+			_ = raw.Close()
+			return nil, fmt.Errorf("ping postgres: %w", err)
+		}
+
+		wrapped := &DB{DB: raw, IsPostgres: true}
+		if err := migratePostgres(wrapped); err != nil {
+			_ = raw.Close()
+			return nil, fmt.Errorf("migrate postgres: %w", err)
+		}
+		return wrapped, nil
+	}
+
 	dir := filepath.Dir(dbPath)
 	if err := os.MkdirAll(dir, 0755); err != nil {
 		return nil, fmt.Errorf("create db dir: %w", err)
 	}
 
-	conn, err := sql.Open("sqlite", dbPath+"?_pragma=journal_mode(WAL)&_pragma=foreign_keys(1)&_pragma=busy_timeout(5000)")
+	raw, err := sql.Open("sqlite", dbPath+"?_pragma=journal_mode(WAL)&_pragma=foreign_keys(1)&_pragma=busy_timeout(5000)")
 	if err != nil {
 		return nil, fmt.Errorf("open sqlite: %w", err)
 	}
-	conn.SetMaxOpenConns(1)
+	raw.SetMaxOpenConns(1)
 
-	if err := conn.Ping(); err != nil {
+	if err := raw.Ping(); err != nil {
+		_ = raw.Close()
 		return nil, fmt.Errorf("ping sqlite: %w", err)
 	}
 
-	if err := migrate(conn); err != nil {
+	wrapped := &DB{DB: raw, IsPostgres: false}
+	if err := migrateSQLite(wrapped); err != nil {
+		_ = raw.Close()
 		return nil, fmt.Errorf("migrate sqlite: %w", err)
 	}
 
-	return conn, nil
+	return wrapped, nil
 }
 
-func migrate(conn *sql.DB) error {
+func migratePostgres(conn *DB) error {
+	schema := `
+	CREATE TABLE IF NOT EXISTS admin_users (
+		id BIGSERIAL PRIMARY KEY,
+		email TEXT UNIQUE NOT NULL,
+		password_hash TEXT NOT NULL,
+		name TEXT NOT NULL,
+		role TEXT NOT NULL DEFAULT 'owner',
+		created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
+	);
+
+	CREATE TABLE IF NOT EXISTS categories (
+		id BIGSERIAL PRIMARY KEY,
+		name TEXT NOT NULL,
+		slug TEXT UNIQUE NOT NULL,
+		description TEXT NOT NULL DEFAULT '',
+		image_url TEXT NOT NULL DEFAULT '',
+		sort_order INTEGER NOT NULL DEFAULT 0,
+		created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
+	);
+
+	CREATE TABLE IF NOT EXISTS products (
+		id BIGSERIAL PRIMARY KEY,
+		title TEXT NOT NULL,
+		slug TEXT UNIQUE NOT NULL,
+		sku TEXT NOT NULL,
+		category_slug TEXT NOT NULL,
+		subtitle TEXT NOT NULL DEFAULT '',
+		description TEXT NOT NULL DEFAULT '',
+		base_price INTEGER NOT NULL,
+		compare_at_price INTEGER NOT NULL DEFAULT 0,
+		badge TEXT NOT NULL DEFAULT '',
+		images_json TEXT NOT NULL DEFAULT '[]',
+		finishes_json TEXT NOT NULL DEFAULT '[]',
+		sizes_json TEXT NOT NULL DEFAULT '[]',
+		specs_json TEXT NOT NULL DEFAULT '[]',
+		stock INTEGER NOT NULL DEFAULT 25,
+		is_featured INTEGER NOT NULL DEFAULT 0,
+		is_customizable INTEGER NOT NULL DEFAULT 1,
+		is_active INTEGER NOT NULL DEFAULT 1,
+		created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
+		updated_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
+	);
+
+	CREATE TABLE IF NOT EXISTS orders (
+		id BIGSERIAL PRIMARY KEY,
+		order_code TEXT UNIQUE NOT NULL,
+		customer_name TEXT NOT NULL,
+		customer_phone TEXT NOT NULL,
+		customer_email TEXT NOT NULL DEFAULT '',
+		address TEXT NOT NULL,
+		city TEXT NOT NULL DEFAULT 'Dhaka',
+		delivery_zone TEXT NOT NULL DEFAULT 'inside_dhaka',
+		payment_method TEXT NOT NULL DEFAULT 'cod',
+		is_gift INTEGER NOT NULL DEFAULT 0,
+		gift_wrap_color TEXT NOT NULL DEFAULT '',
+		gift_occasion TEXT NOT NULL DEFAULT '',
+		gift_message TEXT NOT NULL DEFAULT '',
+		hide_price INTEGER NOT NULL DEFAULT 0,
+		subtotal INTEGER NOT NULL,
+		gift_wrap_fee INTEGER NOT NULL DEFAULT 0,
+		shipping_fee INTEGER NOT NULL DEFAULT 100,
+		total INTEGER NOT NULL,
+		status TEXT NOT NULL DEFAULT 'pending',
+		notes TEXT NOT NULL DEFAULT '',
+		created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
+		updated_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
+	);
+
+	CREATE TABLE IF NOT EXISTS order_items (
+		id BIGSERIAL PRIMARY KEY,
+		order_id BIGINT NOT NULL REFERENCES orders(id) ON DELETE CASCADE,
+		product_id BIGINT NOT NULL,
+		product_slug TEXT NOT NULL,
+		title TEXT NOT NULL,
+		image_url TEXT NOT NULL DEFAULT '',
+		finish TEXT NOT NULL DEFAULT '',
+		size_label TEXT NOT NULL DEFAULT '',
+		unit_price INTEGER NOT NULL,
+		quantity INTEGER NOT NULL,
+		custom_note TEXT NOT NULL DEFAULT ''
+	);
+
+	CREATE TABLE IF NOT EXISTS custom_inquiries (
+		id BIGSERIAL PRIMARY KEY,
+		name TEXT NOT NULL,
+		company TEXT NOT NULL DEFAULT '',
+		phone TEXT NOT NULL,
+		email TEXT NOT NULL DEFAULT '',
+		inquiry_type TEXT NOT NULL DEFAULT 'Corporate Gifting',
+		quantity TEXT NOT NULL DEFAULT '',
+		budget_range TEXT NOT NULL DEFAULT '',
+		details TEXT NOT NULL DEFAULT '',
+		status TEXT NOT NULL DEFAULT 'new',
+		created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
+	);
+
+	CREATE TABLE IF NOT EXISTS store_settings (
+		id INTEGER PRIMARY KEY CHECK (id = 1),
+		brand_name TEXT NOT NULL,
+		announcement_text TEXT NOT NULL,
+		promo_strip_text TEXT NOT NULL,
+		whatsapp_number TEXT NOT NULL,
+		support_email TEXT NOT NULL,
+		store_address TEXT NOT NULL,
+		dhaka_shipping_fee INTEGER NOT NULL DEFAULT 100,
+		outside_shipping_fee INTEGER NOT NULL DEFAULT 150,
+		gift_wrap_fee INTEGER NOT NULL DEFAULT 60
+	);
+
+	CREATE INDEX IF NOT EXISTS idx_products_category ON products(category_slug);
+	CREATE INDEX IF NOT EXISTS idx_products_active ON products(is_active);
+	CREATE INDEX IF NOT EXISTS idx_orders_code ON orders(order_code);
+	CREATE INDEX IF NOT EXISTS idx_orders_status ON orders(status);
+	CREATE INDEX IF NOT EXISTS idx_order_items_order_id ON order_items(order_id);
+
+	ALTER TABLE admin_users ENABLE ROW LEVEL SECURITY;
+	ALTER TABLE categories ENABLE ROW LEVEL SECURITY;
+	ALTER TABLE products ENABLE ROW LEVEL SECURITY;
+	ALTER TABLE orders ENABLE ROW LEVEL SECURITY;
+	ALTER TABLE order_items ENABLE ROW LEVEL SECURITY;
+	ALTER TABLE custom_inquiries ENABLE ROW LEVEL SECURITY;
+	ALTER TABLE store_settings ENABLE ROW LEVEL SECURITY;
+	`
+	_, err := conn.DB.Exec(schema)
+	return err
+}
+
+func migrateSQLite(conn *DB) error {
 	schema := `
 	CREATE TABLE IF NOT EXISTS admin_users (
 		id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -146,7 +302,8 @@ func migrate(conn *sql.DB) error {
 	CREATE INDEX IF NOT EXISTS idx_products_active ON products(is_active);
 	CREATE INDEX IF NOT EXISTS idx_orders_code ON orders(order_code);
 	CREATE INDEX IF NOT EXISTS idx_orders_status ON orders(status);
+	CREATE INDEX IF NOT EXISTS idx_order_items_order_id ON order_items(order_id);
 	`
-	_, err := conn.Exec(schema)
+	_, err := conn.DB.Exec(schema)
 	return err
 }
