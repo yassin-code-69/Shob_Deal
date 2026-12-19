@@ -4,6 +4,7 @@ import React from "react";
 import Link from "next/link";
 import { Instagram, Mail, MapPin, Phone, ShieldCheck } from "lucide-react";
 import { useStore } from "@/context/StoreContext";
+import { MAIN_NAV_CATEGORIES } from "@/data/navigation";
 import { BrandLogo } from "./BrandLogo";
 
 export function Footer() {
@@ -31,46 +32,25 @@ export function Footer() {
             Collections
           </h3>
           <ul className="space-y-2.5 text-sm text-white/80">
-            <li>
-              <Link
-                href="/shop?category=islamic-calligraphy"
-                className="hover:text-white transition-colors"
-              >
-                Islamic Calligraphy
-              </Link>
-            </li>
-            <li>
-              <Link
-                href="/shop?category=wall-art-frames"
-                className="hover:text-white transition-colors"
-              >
-                Wall Art &amp; Frames
-              </Link>
-            </li>
-            <li>
-              <Link
-                href="/shop?category=nikahnama-memory"
-                className="hover:text-white transition-colors"
-              >
-                Nikahnama &amp; Memory
-              </Link>
-            </li>
-            <li>
-              <Link
-                href="/shop?category=gallery-sets"
-                className="hover:text-white transition-colors"
-              >
-                Multi-Frame Gallery Sets
-              </Link>
-            </li>
-            <li>
-              <Link
-                href="/shop?category=corporate-gifting"
-                className="hover:text-white transition-colors"
-              >
-                Corporate &amp; Gift Boxes
-              </Link>
-            </li>
+            {MAIN_NAV_CATEGORIES.map((cat) => (
+              <li key={cat.id}>
+                {cat.href ? (
+                  <Link
+                    href={cat.href}
+                    className="hover:text-white transition-colors"
+                  >
+                    {cat.label}
+                  </Link>
+                ) : (
+                  <span className="inline-flex items-center gap-2 text-white/45 cursor-default">
+                    <span>{cat.label}</span>
+                    <span className="text-[9px] uppercase tracking-[0.14em] border border-white/15 px-1.5 py-[1px] text-white/40">
+                      Soon
+                    </span>
+                  </span>
+                )}
+              </li>
+            ))}
           </ul>
         </div>
 
