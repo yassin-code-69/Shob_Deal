@@ -200,9 +200,9 @@ export function Navbar() {
             </Link>
           </div>
 
-          {/* Right Navigation: Sign In · ShobDeal Club · Search · Wishlist · Shopping Bag */}
+          {/* Right Navigation: Minimalist Sign In · Search · Wishlist · Bag */}
           <div
-            className={`flex items-center justify-end gap-3 sm:gap-5 text-[13px] transition-colors ${
+            className={`flex items-center justify-end gap-3.5 sm:gap-5 text-[13px] transition-colors ${
               isTransparent ? "text-[#F2EEE6]" : "text-[#242321]"
             }`}
           >
@@ -212,7 +212,7 @@ export function Navbar() {
                 closeImmediately();
                 setActiveModal("signin");
               }}
-              className={`hidden lg:inline-block whitespace-nowrap transition-colors cursor-pointer ${
+              className={`hidden lg:inline-block whitespace-nowrap tracking-[0.03em] transition-colors cursor-pointer ${
                 isTransparent ? "hover:text-white" : "hover:text-[#29453F]"
               }`}
             >
@@ -223,28 +223,15 @@ export function Navbar() {
               type="button"
               onClick={() => {
                 closeImmediately();
-                setActiveModal("register");
-              }}
-              className={`hidden xl:inline-block whitespace-nowrap transition-colors cursor-pointer ${
-                isTransparent ? "hover:text-white" : "hover:text-[#29453F]"
-              }`}
-            >
-              ShobDeal Club
-            </button>
-
-            <button
-              type="button"
-              onClick={() => {
-                closeImmediately();
                 setSearchOpen(true);
               }}
-              className={`inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
+              title="Search"
+              className={`inline-flex items-center justify-center p-1 transition-colors cursor-pointer ${
                 isTransparent ? "hover:text-white" : "hover:text-[#29453F]"
               }`}
               aria-label="Search"
             >
-              <Search className="h-[17px] w-[17px]" strokeWidth={1.65} />
-              <span className="hidden xl:inline">Search</span>
+              <Search className="h-[18px] w-[18px]" strokeWidth={1.6} />
             </button>
 
             <button
@@ -253,20 +240,22 @@ export function Navbar() {
                 closeImmediately();
                 setActiveModal("wishlist");
               }}
-              className={`relative inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
+              title="Wishlist"
+              className={`relative inline-flex items-center justify-center p-1 transition-colors cursor-pointer ${
                 isTransparent ? "hover:text-white" : "hover:text-[#29453F]"
               }`}
               aria-label={`Wishlist (${wishlist.length})`}
             >
-              <Heart className="h-[17px] w-[17px]" strokeWidth={1.65} />
-              <span className="hidden xl:inline">Wishlist</span>
+              <Heart className="h-[18px] w-[18px]" strokeWidth={1.6} />
               {wishlist.length > 0 && (
                 <span
-                  className={`text-[10px] font-semibold ${
-                    isTransparent ? "text-[#F2EEE6]" : "text-[#643940]"
+                  className={`absolute -top-0.5 -right-1 inline-flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[9px] font-semibold leading-none ${
+                    isTransparent
+                      ? "bg-[#F2EEE6] text-[#242321]"
+                      : "bg-[#643940] text-[#F2EEE6]"
                   }`}
                 >
-                  ({wishlist.length})
+                  {wishlist.length}
                 </span>
               )}
             </button>
@@ -277,24 +266,24 @@ export function Navbar() {
                 closeImmediately();
                 setBagOpen(true);
               }}
-              className={`relative inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
+              title="Shopping Bag"
+              className={`relative inline-flex items-center justify-center p-1 transition-colors cursor-pointer ${
                 isTransparent ? "hover:text-white" : "hover:text-[#29453F]"
               }`}
               aria-label={`Shopping Bag (${cartCount})`}
             >
-              <ShoppingBag className="h-[17px] w-[17px]" strokeWidth={1.65} />
-              <span className="hidden sm:inline whitespace-nowrap">
-                Shopping Bag
-              </span>
-              <span
-                className={`inline-flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[10px] font-semibold transition-colors ${
-                  isTransparent
-                    ? "bg-[#F2EEE6] text-[#242321]"
-                    : "bg-[#29453F] text-[#F2EEE6]"
-                }`}
-              >
-                {cartCount}
-              </span>
+              <ShoppingBag className="h-[18px] w-[18px]" strokeWidth={1.6} />
+              {cartCount > 0 && (
+                <span
+                  className={`absolute -top-0.5 -right-1 inline-flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[9px] font-semibold leading-none transition-colors ${
+                    isTransparent
+                      ? "bg-[#F2EEE6] text-[#242321]"
+                      : "bg-[#29453F] text-[#F2EEE6]"
+                  }`}
+                >
+                  {cartCount}
+                </span>
+              )}
             </button>
           </div>
         </div>
