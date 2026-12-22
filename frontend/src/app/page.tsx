@@ -103,6 +103,7 @@ const SHOP_THE_SETUP_BLOCKS = [
 export default function HomePage() {
   const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
+  const [catPaused, setCatPaused] = useState(false);
   const catTrackRef = useRef<HTMLDivElement>(null);
   const arrTrackRef = useRef<HTMLDivElement>(null);
 
@@ -114,13 +115,28 @@ export default function HomePage() {
       .finally(() => setLoading(false));
   }, []);
 
+  useEffect(() => {
+    if (catPaused) return;
+    const timer = setInterval(() => {
+      const el = catTrackRef.current;
+      if (!el) return;
+      const half = el.scrollWidth / 2;
+      if (el.scrollLeft >= half - 10) {
+        el.scrollTo({ left: 0, behavior: "auto" });
+      }
+      el.scrollBy({ left: 201, behavior: "smooth" });
+    }, 2600);
+    return () => clearInterval(timer);
+  }, [catPaused]);
+
   const scrollTrack = (
     ref: React.RefObject<HTMLDivElement | null>,
-    dir: "left" | "right"
+    dir: "left" | "right",
+    step = 360
   ) => {
     if (!ref.current) return;
     ref.current.scrollBy({
-      left: dir === "left" ? -380 : 380,
+      left: dir === "left" ? -step : step,
       behavior: "smooth",
     });
   };
@@ -164,41 +180,47 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* 02. CATEGORIES STRIP — Soho Home 1:1 square carousel */}
-      <section className="mx-auto max-w-[1440px] px-4 sm:px-8 pt-16 pb-10">
-        <div className="flex items-center justify-between mb-6">
+      {/* 02. CATEGORIES STRIP — Compact auto-sliding 1:1 square carousel */}
+      <section
+        onMouseEnter={() => setCatPaused(true)}
+        onMouseLeave={() => setCatPaused(false)}
+        onTouchStart={() => setCatPaused(true)}
+        onTouchEnd={() => setCatPaused(false)}
+        className="mx-auto max-w-[1440px] px-4 sm:px-8 pt-14 pb-8"
+      >
+        <div className="flex items-center justify-between mb-5">
           <h2 className="text-lg sm:text-xl font-normal tracking-tight text-[#242321]">
             Categories
           </h2>
           <div className="flex items-center gap-2">
             <button
               type="button"
-              onClick={() => scrollTrack(catTrackRef, "left")}
+              onClick={() => scrollTrack(catTrackRef, "left", 201)}
               aria-label="Scroll categories left"
-              className="h-9 w-9 border border-[#242321]/20 hover:border-[#29453F] flex items-center justify-center text-[#242321] cursor-pointer"
+              className="h-8 w-8 border border-[#242321]/20 hover:border-[#29453F] flex items-center justify-center text-[#242321] cursor-pointer"
             >
-              <ArrowLeft className="h-4 w-4" />
+              <ArrowLeft className="h-3.5 w-3.5" />
             </button>
             <button
               type="button"
-              onClick={() => scrollTrack(catTrackRef, "right")}
+              onClick={() => scrollTrack(catTrackRef, "right", 201)}
               aria-label="Scroll categories right"
-              className="h-9 w-9 border border-[#242321]/20 hover:border-[#29453F] flex items-center justify-center text-[#242321] cursor-pointer"
+              className="h-8 w-8 border border-[#242321]/20 hover:border-[#29453F] flex items-center justify-center text-[#242321] cursor-pointer"
             >
-              <ArrowRight className="h-4 w-4" />
+              <ArrowRight className="h-3.5 w-3.5" />
             </button>
           </div>
         </div>
 
         <div
           ref={catTrackRef}
-          className="flex gap-5 overflow-x-auto pb-4 snap-x"
+          className="flex gap-4 overflow-x-auto pb-2 snap-x [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
         >
-          {CATEGORY_STRIP.map((cat) => (
+          {[...CATEGORY_STRIP, ...CATEGORY_STRIP].map((cat, idx) => (
             <Link
-              key={cat.label}
+              key={`${cat.label}-${idx}`}
               href={cat.href}
-              className="group shrink-0 w-[230px] sm:w-[270px] snap-start"
+              className="group shrink-0 w-[155px] sm:w-[185px] snap-start"
             >
               <div className="aspect-square w-full overflow-hidden bg-[#EAE4D8]">
                 <img
@@ -207,7 +229,7 @@ export default function HomePage() {
                   className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
                 />
               </div>
-              <h3 className="mt-3 text-[16px] font-normal text-[#242321] group-hover:text-[#29453F] transition-colors">
+              <h3 className="mt-2.5 text-[14px] font-normal text-[#242321] group-hover:text-[#29453F] transition-colors">
                 {cat.label}
               </h3>
             </Link>
