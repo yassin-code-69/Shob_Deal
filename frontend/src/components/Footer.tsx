@@ -2,153 +2,227 @@
 
 import React from "react";
 import Link from "next/link";
-import { Instagram, Mail, MapPin, Phone, ShieldCheck } from "lucide-react";
+import { ShieldCheck } from "lucide-react";
 import { useStore } from "@/context/StoreContext";
-import { MAIN_NAV_CATEGORIES } from "@/data/navigation";
 import { BrandLogo } from "./BrandLogo";
 
 export function Footer() {
-  const { settings } = useStore();
+  const { settings, setActiveModal } = useStore();
+  const cleanPhone = (settings.whatsappNumber || "+8801711000000").replace(
+    /[^\d]/g,
+    ""
+  );
 
   return (
-    <footer className="bg-[#0a0a0a] text-white mt-20">
-      {/* Top Studio Emblem Strip */}
-      <div className="border-b border-white/10 py-14 px-4 sm:px-8 text-center">
-        <BrandLogo variant="light" size="lg" />
-        <p className="mt-3 text-xs uppercase tracking-[0.26em] text-white/50">
-          Made by ShobDeal · Architectural Frames &amp; Bespoke Gifting
-        </p>
-        <p className="mt-4 max-w-xl mx-auto text-sm text-white/70 leading-relaxed">
-          Handcrafted wooden glass wall frames, sacred Islamic calligraphy,
-          heirloom Nikahnamas, and personalized corporate gift hampers delivered
-          across Bangladesh.
-        </p>
-      </div>
-
-      {/* Multi-column Directory */}
-      <div className="mx-auto max-w-[1440px] px-4 sm:px-8 py-14 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-10">
-        <div>
-          <h3 className="text-[11px] font-semibold uppercase tracking-[0.2em] text-white/50 mb-4">
-            Collections
-          </h3>
-          <ul className="space-y-2.5 text-sm text-white/80">
-            {MAIN_NAV_CATEGORIES.map((cat) => (
-              <li key={cat.id}>
-                {cat.href ? (
-                  <Link
-                    href={cat.href}
-                    className="hover:text-white transition-colors"
-                  >
-                    {cat.label}
+    <footer className="bg-[#242321] text-[#F2EEE6] mt-20">
+      <div className="mx-auto max-w-[1440px] px-4 sm:px-8 pt-14 pb-10">
+        {/* Multi-Column Soho Home Footer Grid (NO Our Studio or Studio Visits) */}
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-x-8 gap-y-10 pb-12 border-b border-[#F2EEE6]/12">
+          {/* Col 1: About & Shopping */}
+          <div className="space-y-6">
+            <div>
+              <h3 className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[#F2EEE6]/55 mb-3">
+                About
+              </h3>
+              <ul className="space-y-2 text-[13px] text-[#F2EEE6]/85">
+                <li>
+                  <Link href="/our-story" className="hover:text-white">
+                    Our Story
                   </Link>
-                ) : (
-                  <span className="text-white/80 cursor-default">
-                    {cat.label}
-                  </span>
-                )}
-              </li>
-            ))}
-          </ul>
-        </div>
+                </li>
+              </ul>
+            </div>
 
-        <div>
-          <h3 className="text-[11px] font-semibold uppercase tracking-[0.2em] text-white/50 mb-4">
-            Client Services
-          </h3>
-          <ul className="space-y-2.5 text-sm text-white/80">
-            <li>
-              <Link
-                href="/custom-gifting"
-                className="hover:text-white transition-colors"
-              >
-                Bulk Corporate Inquiries
-              </Link>
-            </li>
-            <li>
-              <Link
-                href="/track-order"
-                className="hover:text-white transition-colors"
-              >
-                Track Your Order
-              </Link>
-            </li>
-            <li>
-              <Link
-                href="/checkout"
-                className="hover:text-white transition-colors"
-              >
-                Express Checkout
-              </Link>
-            </li>
-            <li>
-              <Link
-                href="/admin"
-                className="inline-flex items-center gap-1.5 text-[#8cc2b7] hover:text-white transition-colors"
-              >
-                <ShieldCheck className="h-3.5 w-3.5" />
-                Admin Management Portal
-              </Link>
-            </li>
-          </ul>
-        </div>
-
-        <div>
-          <h3 className="text-[11px] font-semibold uppercase tracking-[0.2em] text-white/50 mb-4">
-            Studio &amp; Contact
-          </h3>
-          <ul className="space-y-3 text-sm text-white/80">
-            <li className="flex items-start gap-2.5">
-              <MapPin className="h-4 w-4 text-[#b8845e] shrink-0 mt-0.5" />
-              <span>{settings.storeAddress}</span>
-            </li>
-            <li className="flex items-center gap-2.5">
-              <Mail className="h-4 w-4 text-[#b8845e] shrink-0" />
-              <span>{settings.supportEmail}</span>
-            </li>
-            <li className="flex items-center gap-2.5">
-              <Phone className="h-4 w-4 text-[#b8845e] shrink-0" />
-              <span>{settings.whatsappNumber}</span>
-            </li>
-          </ul>
-        </div>
-
-        <div>
-          <h3 className="text-[11px] font-semibold uppercase tracking-[0.2em] text-white/50 mb-4">
-            Social &amp; Payments
-          </h3>
-          <div className="flex flex-wrap gap-2 mb-6">
-            <a
-              href="https://www.facebook.com/shobdeal.bd"
-              target="_blank"
-              rel="noreferrer"
-              className="border border-white/20 px-3 py-1.5 text-xs hover:border-white transition-colors"
-            >
-              Facebook /shobdeal.bd
-            </a>
-            <span className="inline-flex items-center gap-1.5 border border-white/20 px-3 py-1.5 text-xs text-white/80">
-              <Instagram className="h-3.5 w-3.5" /> @shobdeal_
-            </span>
+            <div>
+              <h3 className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[#F2EEE6]/55 mb-3">
+                Shopping
+              </h3>
+              <ul className="space-y-2 text-[13px] text-[#F2EEE6]/85">
+                <li>
+                  <Link
+                    href="/build-your-own?tab=gift-cards"
+                    className="hover:text-white"
+                  >
+                    Gift Cards
+                  </Link>
+                </li>
+                <li>
+                  <Link
+                    href="/delivery-information"
+                    className="hover:text-white"
+                  >
+                    Delivery Information
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/returns-exchanges" className="hover:text-white">
+                    Returns &amp; Exchanges
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/faqs" className="hover:text-white">
+                    FAQs
+                  </Link>
+                </li>
+              </ul>
+            </div>
           </div>
-          <p className="text-[11px] uppercase tracking-[0.16em] text-white/50 mb-2">
-            Accepted Across Bangladesh
-          </p>
-          <div className="flex flex-wrap gap-1.5 text-[11px] text-white/80">
-            <span className="bg-white/10 px-2.5 py-1">Cash on Delivery</span>
-            <span className="bg-white/10 px-2.5 py-1">bKash</span>
-            <span className="bg-white/10 px-2.5 py-1">Nagad</span>
-            <span className="bg-white/10 px-2.5 py-1">Bank / Corporate PO</span>
+
+          {/* Col 2: Services & Editorial */}
+          <div className="space-y-6">
+            <div>
+              <h3 className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[#F2EEE6]/55 mb-3">
+                Services
+              </h3>
+              <ul className="space-y-2 text-[13px] text-[#F2EEE6]/85">
+                <li>
+                  <Link href="/materials-finishes" className="hover:text-white">
+                    Materials &amp; Finishes
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/corporate" className="hover:text-white">
+                    Corporate Gifting
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/build-your-own" className="hover:text-white">
+                    Bespoke Services
+                  </Link>
+                </li>
+              </ul>
+            </div>
+
+            <div>
+              <h3 className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[#F2EEE6]/55 mb-3">
+                Editorial
+              </h3>
+              <ul className="space-y-2 text-[13px] text-[#F2EEE6]/85">
+                <li>
+                  <Link href="/journal" className="hover:text-white">
+                    The Journal
+                  </Link>
+                </li>
+              </ul>
+            </div>
+          </div>
+
+          {/* Col 3: Support & Legal */}
+          <div className="space-y-6">
+            <div>
+              <h3 className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[#F2EEE6]/55 mb-3">
+                Support
+              </h3>
+              <ul className="space-y-2 text-[13px] text-[#F2EEE6]/85">
+                <li>
+                  <Link href="/contact" className="hover:text-white">
+                    Contact Us
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/track-order" className="hover:text-white">
+                    Track Order
+                  </Link>
+                </li>
+                <li>
+                  <Link
+                    href="/admin"
+                    className="inline-flex items-center gap-1.5 text-[#F2EEE6]/70 hover:text-white pt-1"
+                  >
+                    <ShieldCheck className="h-3.5 w-3.5" /> Admin Portal
+                  </Link>
+                </li>
+              </ul>
+            </div>
+
+            <div>
+              <h3 className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[#F2EEE6]/55 mb-3">
+                Legal
+              </h3>
+              <ul className="space-y-2 text-[13px] text-[#F2EEE6]/85">
+                <li>
+                  <Link href="/privacy-policy" className="hover:text-white">
+                    Privacy Policy
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/terms-conditions" className="hover:text-white">
+                    Terms &amp; Conditions
+                  </Link>
+                </li>
+              </ul>
+            </div>
+          </div>
+
+          {/* Col 4-6: Newsletter ("The ShobDeal Edit") + Social Media */}
+          <div className="col-span-2 sm:col-span-3 lg:col-span-3 flex flex-col justify-between space-y-6">
+            <div className="max-w-md">
+              <h3 className="font-serif text-2xl text-[#F2EEE6]">
+                The ShobDeal Edit
+              </h3>
+              <p className="mt-2 text-xs text-[#F2EEE6]/75 leading-relaxed">
+                Receive notes on new frame collections, gifting occasion
+                releases, and interior styling guides from our Dhaka team.
+              </p>
+              <button
+                type="button"
+                onClick={() => setActiveModal("newsletter")}
+                className="mt-4 inline-block border border-[#F2EEE6]/45 hover:bg-[#29453F] hover:border-[#29453F] px-6 py-2.5 text-xs font-medium uppercase tracking-[0.16em] text-[#F2EEE6] transition-colors cursor-pointer"
+              >
+                Subscribe
+              </button>
+            </div>
+
+            <div>
+              <h4 className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[#F2EEE6]/55 mb-2.5">
+                Social Media
+              </h4>
+              <div className="flex flex-wrap gap-5 text-[13px] text-[#F2EEE6]/85">
+                <a
+                  href="https://www.facebook.com/shobdeal.bd"
+                  target="_blank"
+                  rel="noreferrer"
+                  className="hover:text-white underline-offset-4 hover:underline"
+                >
+                  Facebook
+                </a>
+                <a
+                  href="https://www.instagram.com/shobdeal_/"
+                  target="_blank"
+                  rel="noreferrer"
+                  className="hover:text-white underline-offset-4 hover:underline"
+                >
+                  Instagram
+                </a>
+                <a
+                  href={`https://wa.me/${cleanPhone}`}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="hover:text-white underline-offset-4 hover:underline"
+                >
+                  WhatsApp
+                </a>
+                <a
+                  href="https://www.tiktok.com/@shobdeal"
+                  target="_blank"
+                  rel="noreferrer"
+                  className="hover:text-white underline-offset-4 hover:underline"
+                >
+                  TikTok
+                </a>
+              </div>
+            </div>
           </div>
         </div>
-      </div>
 
-      {/* Bottom Legal Bar */}
-      <div className="border-t border-white/10 px-4 sm:px-8 py-5">
-        <div className="mx-auto max-w-[1440px] flex flex-col sm:flex-row items-center justify-between gap-3 text-[11px] text-white/50">
+        {/* Bottom Wordmark & Copyright Row */}
+        <div className="pt-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-[11px] text-[#F2EEE6]/55">
           <span>
             © {new Date().getFullYear()} ShobDeal Bangladesh. All rights
             reserved.
           </span>
-          <span>24–72h Delivery · 14-Day Glass &amp; Frame Protection Guarantee</span>
+          <BrandLogo variant="light" size="sm" />
+          <span>{settings.supportEmail} · BDT (৳)</span>
         </div>
       </div>
     </footer>

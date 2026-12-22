@@ -3,232 +3,265 @@
 import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import {
-  MoreVertical,
-  PackageSearch,
-  Search,
-  ShoppingBag,
-} from "lucide-react";
-import { MAIN_NAV_CATEGORIES, type MainNavCategory } from "@/data/navigation";
+import { Heart, Menu, Search, ShoppingBag } from "lucide-react";
 import { useStore } from "@/context/StoreContext";
 import { BrandLogo } from "./BrandLogo";
-import { MegaMenu } from "./MegaMenu";
+import { MegaMenu, type TopNavMenu } from "./MegaMenu";
 import { CategoryDirectoryDrawer } from "./CategoryDirectoryDrawer";
 
 export function Navbar() {
   const pathname = usePathname();
-  const { setBagOpen, setSearchOpen, cartCount } = useStore();
+  const {
+    settings,
+    setBagOpen,
+    setSearchOpen,
+    setActiveModal,
+    cartCount,
+    wishlist,
+    userAccount,
+  } = useStore();
 
-  // Desktop hover-based mega menu state with anti-flicker close timer
-  const [activeCategoryId, setActiveCategoryId] = useState<string | null>(null);
+  const [activeMenu, setActiveMenu] = useState<TopNavMenu>(null);
+  const [mobileOpen, setMobileOpen] = useState(false);
   const closeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  // Three-dot (⋮) comprehensive category directory panel / mobile accordion
-  const [directoryOpen, setDirectoryOpen] = useState(false);
-
-  const clearCloseTimer = () => {
+  const clearTimer = () => {
     if (closeTimerRef.current) {
       clearTimeout(closeTimerRef.current);
       closeTimerRef.current = null;
     }
   };
 
-  const openMegaMenu = (id: string) => {
-    clearCloseTimer();
-    setActiveCategoryId(id);
+  const openMenu = (menu: TopNavMenu) => {
+    clearTimer();
+    setActiveMenu(menu);
   };
 
-  const scheduleCloseMegaMenu = () => {
-    clearCloseTimer();
-    closeTimerRef.current = setTimeout(() => {
-      setActiveCategoryId(null);
-    }, 150);
+  const scheduleClose = () => {
+    clearTimer();
+    closeTimerRef.current = setTimeout(() => setActiveMenu(null), 150);
   };
 
-  const closeMegaMenuImmediately = () => {
-    clearCloseTimer();
-    setActiveCategoryId(null);
+  const closeImmediately = () => {
+    clearTimer();
+    setActiveMenu(null);
   };
 
-  // Close open menus on route change or Escape key
   useEffect(() => {
-    closeMegaMenuImmediately();
-    setDirectoryOpen(false);
+    closeImmediately();
+    setMobileOpen(false);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pathname]);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        closeMegaMenuImmediately();
-      }
+      if (e.key === "Escape") closeImmediately();
     };
     window.addEventListener("keydown", onKeyDown);
     return () => {
       window.removeEventListener("keydown", onKeyDown);
-      clearCloseTimer();
+      clearTimer();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const activeCategory: MainNavCategory | null =
-    MAIN_NAV_CATEGORIES.find((cat) => cat.id === activeCategoryId) || null;
-
   return (
     <>
       <header
-        onMouseLeave={scheduleCloseMegaMenu}
-        className="sticky top-0 z-40 w-full bg-white border-b border-[#e6e4df]"
+        onMouseLeave={scheduleClose}
+        className="sticky top-0 z-40 w-full bg-[#F2EEE6] border-b border-[#242321]/14"
       >
-        <div className="relative mx-auto flex max-w-[1440px] items-center justify-between gap-4 px-4 sm:px-6 xl:px-10 h-[72px]">
-          {/* Left: ShobDeal Logo + Three-Dot (⋮) Global Category Menu */}
-          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+        {/* Utility Bar (Soho Home style) */}
+        <div className="bg-[#242321] text-[#F2EEE6] text-[11px] font-light tracking-[0.04em]">
+          <div className="mx-auto max-w-[1440px] px-4 sm:px-8 h-9 flex items-center justify-between gap-4">
+            <span className="hidden md:inline truncate">
+              Nationwide Delivery · Bangladesh
+            </span>
+
+            <div className="flex-1 text-center truncate">
+              <span>{settings.announcementText}</span>
+              <span className="hidden sm:inline"> · </span>
+              <button
+                type="button"
+                onClick={() => setActiveModal("newsletter")}
+                className="hidden sm:inline underline underline-offset-4 hover:text-white cursor-pointer"
+              >
+                The ShobDeal Edit
+              </button>
+            </div>
+
+            <div className="hidden md:flex items-center gap-5 shrink-0">
+              <Link
+                href="/track-order"
+                className="hover:underline underline-offset-4"
+              >
+                Track Order
+              </Link>
+              <button
+                type="button"
+                onClick={() => setActiveModal("register")}
+                className="hover:underline underline-offset-4 cursor-pointer"
+              >
+                Membership
+              </button>
+            </div>
+          </div>
+        </div>
+
+        {/* Main Header — Centered-Logo Architecture */}
+        <div className="mx-auto max-w-[1440px] px-4 sm:px-8 h-[68px] grid grid-cols-[1fr_auto_1fr] items-center gap-4">
+          {/* Left Navigation: Shop · The Journal · Corporate */}
+          <div className="flex items-center">
+            <button
+              type="button"
+              onClick={() => setMobileOpen(true)}
+              className="lg:hidden p-2 -ml-2 text-[#242321] cursor-pointer"
+              aria-label="Open menu"
+            >
+              <Menu className="h-5 w-5" />
+            </button>
+
+            <nav
+              aria-label="Primary navigation"
+              className="hidden lg:flex items-center gap-6 xl:gap-8"
+            >
+              {[
+                { id: "shop" as const, label: "Shop", href: "/shop" },
+                { id: "journal" as const, label: "The Journal", href: "/journal" },
+                {
+                  id: "corporate" as const,
+                  label: "Corporate",
+                  href: "/corporate",
+                },
+              ].map((item) => {
+                const isActive =
+                  activeMenu === item.id ||
+                  (item.href !== "/shop" && pathname?.startsWith(item.href));
+                return (
+                  <div
+                    key={item.id}
+                    onMouseEnter={() => openMenu(item.id)}
+                    onFocus={() => openMenu(item.id)}
+                  >
+                    <Link
+                      href={item.href}
+                      onClick={closeImmediately}
+                      className={`py-5 text-[13px] tracking-[0.03em] whitespace-nowrap transition-colors ${
+                        isActive
+                          ? "font-semibold text-[#29453F] underline underline-offset-8"
+                          : "font-normal text-[#242321] hover:text-[#29453F]"
+                      }`}
+                    >
+                      {item.label}
+                    </Link>
+                  </div>
+                );
+              })}
+            </nav>
+          </div>
+
+          {/* Center: Precisely Horizontally Centered ShobDeal Logo */}
+          <div className="justify-self-center">
             <Link
               href="/"
-              onClick={closeMegaMenuImmediately}
-              className="shrink-0 flex items-center"
+              onClick={closeImmediately}
+              className="inline-flex items-center"
               aria-label="ShobDeal Home"
             >
               <BrandLogo variant="dark" size="md" />
             </Link>
-
-            <button
-              type="button"
-              onClick={() => {
-                closeMegaMenuImmediately();
-                setDirectoryOpen(true);
-              }}
-              className="inline-flex h-8 w-8 items-center justify-center rounded-full text-[#2c2c29] hover:bg-[#f6f5f2] hover:text-[#173530] transition-colors cursor-pointer"
-              aria-label="Browse all categories"
-              title="All Categories"
-              aria-expanded={directoryOpen}
-            >
-              <MoreVertical className="h-[18px] w-[18px]" strokeWidth={1.75} />
-            </button>
           </div>
 
-          {/* Center: Exact 6 Main Navigation Headings (Desktop Hover Mega Menu) */}
-          <nav
-            aria-label="Main navigation"
-            className="hidden lg:flex items-center justify-center gap-5 xl:gap-8"
-          >
-            {MAIN_NAV_CATEGORIES.map((cat) => {
-              const isOpen = activeCategoryId === cat.id;
-              const isCurrentRoute =
-                Boolean(cat.href) &&
-                cat.href !== "/shop" &&
-                pathname === cat.href?.split("?")[0] &&
-                !cat.href?.includes("?");
-
-              const triggerClass = `relative py-6 text-[12px] xl:text-[13px] font-medium tracking-[0.04em] whitespace-nowrap transition-colors cursor-pointer after:absolute after:bottom-0 after:left-0 after:h-[1.5px] after:bg-[#173530] after:transition-all after:duration-200 ${
-                isOpen || isCurrentRoute
-                  ? "text-[#173530] after:w-full"
-                  : "text-[#1e1e1c] hover:text-[#173530] after:w-0 hover:after:w-full"
-              }`;
-
-              return (
-                <div
-                  key={cat.id}
-                  onMouseEnter={() => openMegaMenu(cat.id)}
-                  onFocus={() => openMegaMenu(cat.id)}
-                  className="flex items-center"
-                >
-                  {cat.href ? (
-                    <Link
-                      href={cat.href}
-                      onClick={closeMegaMenuImmediately}
-                      className={triggerClass}
-                      aria-expanded={isOpen}
-                    >
-                      {cat.label}
-                    </Link>
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={() =>
-                        isOpen
-                          ? closeMegaMenuImmediately()
-                          : openMegaMenu(cat.id)
-                      }
-                      className={triggerClass}
-                      aria-expanded={isOpen}
-                    >
-                      {cat.label}
-                    </button>
-                  )}
-                </div>
-              );
-            })}
-          </nav>
-
-          {/* Right: Search Icon · Track Order · Cart Icon (far right) */}
-          <div className="flex items-center gap-2 sm:gap-4 shrink-0">
+          {/* Right Navigation: Sign In · ShobDeal Club · Search · Wishlist · Shopping Bag */}
+          <div className="flex items-center justify-end gap-3 sm:gap-5 text-[13px] text-[#242321]">
             <button
               type="button"
               onClick={() => {
-                closeMegaMenuImmediately();
-                setSearchOpen(true);
+                closeImmediately();
+                setActiveModal("signin");
               }}
-              className="inline-flex h-9 w-9 items-center justify-center rounded-full text-[#1e1e1c] hover:bg-[#f6f5f2] hover:text-[#173530] transition-colors cursor-pointer"
-              aria-label="Search"
-              title="Search"
+              className="hidden lg:inline-block whitespace-nowrap hover:text-[#29453F] transition-colors cursor-pointer"
             >
-              <Search className="h-[18px] w-[18px]" strokeWidth={1.65} />
+              {userAccount ? userAccount.name : "Sign In"}
             </button>
 
-            <Link
-              href="/track-order"
-              onClick={closeMegaMenuImmediately}
-              className={`inline-flex items-center gap-1.5 text-[12px] font-medium tracking-[0.03em] whitespace-nowrap transition-colors py-1 px-1.5 ${
-                pathname === "/track-order"
-                  ? "text-[#173530]"
-                  : "text-[#1e1e1c] hover:text-[#173530]"
-              }`}
-              title="Track Order"
-              aria-label="Track Order"
+            <button
+              type="button"
+              onClick={() => {
+                closeImmediately();
+                setActiveModal("register");
+              }}
+              className="hidden xl:inline-block whitespace-nowrap hover:text-[#29453F] transition-colors cursor-pointer"
             >
-              <PackageSearch
-                className="h-[18px] w-[18px] lg:hidden xl:inline-block"
-                strokeWidth={1.6}
-              />
-              <span className="hidden sm:inline">Track Order</span>
-            </Link>
+              ShobDeal Club
+            </button>
 
             <button
               type="button"
               onClick={() => {
-                closeMegaMenuImmediately();
-                setBagOpen(true);
+                closeImmediately();
+                setSearchOpen(true);
               }}
-              className="relative inline-flex h-9 w-9 items-center justify-center rounded-full text-[#1e1e1c] hover:bg-[#f6f5f2] hover:text-[#173530] transition-colors cursor-pointer"
-              aria-label={`Cart (${cartCount} items)`}
-              title="Cart"
+              className="inline-flex items-center gap-1.5 hover:text-[#29453F] transition-colors cursor-pointer"
+              aria-label="Search"
             >
-              <ShoppingBag className="h-[19px] w-[19px]" strokeWidth={1.65} />
-              {cartCount > 0 && (
-                <span className="absolute -top-0.5 -right-0.5 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-[#173530] px-1 text-[9.5px] font-semibold text-white leading-none">
-                  {cartCount}
+              <Search className="h-[17px] w-[17px]" strokeWidth={1.65} />
+              <span className="hidden xl:inline">Search</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                closeImmediately();
+                setActiveModal("wishlist");
+              }}
+              className="relative inline-flex items-center gap-1.5 hover:text-[#29453F] transition-colors cursor-pointer"
+              aria-label={`Wishlist (${wishlist.length})`}
+            >
+              <Heart className="h-[17px] w-[17px]" strokeWidth={1.65} />
+              <span className="hidden xl:inline">Wishlist</span>
+              {wishlist.length > 0 && (
+                <span className="text-[10px] font-semibold text-[#643940]">
+                  ({wishlist.length})
                 </span>
               )}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                closeImmediately();
+                setBagOpen(true);
+              }}
+              className="relative inline-flex items-center gap-1.5 hover:text-[#29453F] transition-colors cursor-pointer"
+              aria-label={`Shopping Bag (${cartCount})`}
+            >
+              <ShoppingBag className="h-[17px] w-[17px]" strokeWidth={1.65} />
+              <span className="hidden sm:inline whitespace-nowrap">
+                Shopping Bag
+              </span>
+              <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-[#29453F] px-1 text-[10px] font-semibold text-[#F2EEE6]">
+                {cartCount}
+              </span>
             </button>
           </div>
         </div>
 
-        {/* Full-Width Hover Mega Menu (Desktop) */}
+        {/* Desktop Hover Mega Menu */}
         <div className="hidden lg:block">
           <MegaMenu
-            category={activeCategory}
-            onClose={closeMegaMenuImmediately}
-            onMouseEnter={clearCloseTimer}
-            onMouseLeave={scheduleCloseMegaMenu}
+            activeMenu={activeMenu}
+            onClose={closeImmediately}
+            onMouseEnter={clearTimer}
+            onMouseLeave={scheduleClose}
           />
         </div>
       </header>
 
-      {/* Three-Dot (⋮) Comprehensive Category Directory & Mobile Accordion (outside header stacking context) */}
+      {/* Mobile Nested Navigation Drawer */}
       <CategoryDirectoryDrawer
-        open={directoryOpen}
-        onClose={() => setDirectoryOpen(false)}
+        open={mobileOpen}
+        onClose={() => setMobileOpen(false)}
       />
     </>
   );

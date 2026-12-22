@@ -68,20 +68,20 @@ export function SearchModal() {
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -10 }}
             transition={{ duration: 0.2 }}
-            className="relative z-10 w-full max-w-2xl bg-white shadow-2xl border border-[#e6e4df]"
+            className="relative z-10 w-full max-w-2xl bg-[#F2EEE6] shadow-2xl border border-[#242321]/15"
           >
             <form
               onSubmit={handleSubmit}
-              className="flex items-center gap-3 border-b border-[#e6e4df] px-5 py-4"
+              className="flex items-center gap-3 border-b border-[#242321]/15 px-5 py-4 bg-white"
             >
-              <Search className="h-4 w-4 text-[#173530] shrink-0" />
+              <Search className="h-4 w-4 text-[#29453F] shrink-0" />
               <input
                 type="text"
                 autoFocus
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                placeholder="Search calligraphy, wall frames, Nikahnama, gift boxes..."
-                className="flex-1 text-sm text-[#0a0a0a] placeholder:text-[#9b9890] focus:outline-none"
+                placeholder="Search calligraphy, wall frames, hampers..."
+                className="flex-1 text-sm text-[#242321] placeholder:text-[#57544f]/60 focus:outline-none"
               />
               {query && (
                 <button
@@ -135,7 +135,7 @@ export function SearchModal() {
                         <p className="text-[11px] text-[#6d6b66] truncate">
                           {item.subtitle}
                         </p>
-                        <p className="mt-1 text-xs font-semibold text-[#173530]">
+                        <p className="mt-1 text-xs font-semibold text-[#29453F]">
                           {formatBDT(item.basePrice)}
                         </p>
                       </div>
@@ -147,7 +147,7 @@ export function SearchModal() {
                 <Link
                   href={`/shop${query.trim() ? `?search=${encodeURIComponent(query.trim())}` : ""}`}
                   onClick={() => setSearchOpen(false)}
-                  className="inline-flex items-center gap-1.5 font-serif italic text-sm text-[#173530] hover:underline underline-offset-4"
+                  className="inline-flex items-center gap-1.5 font-serif italic text-sm text-[#29453F] hover:underline underline-offset-4"
                 >
                   View All Results <ArrowRight className="h-3.5 w-3.5" />
                 </Link>

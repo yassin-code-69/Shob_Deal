@@ -5,15 +5,19 @@ import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   ChevronDown,
+  Heart,
   PackageSearch,
   ShieldCheck,
   Sparkles,
+  User,
   X,
 } from "lucide-react";
 import {
-  HEADER_FILTER_TABS,
-  MAIN_NAV_CATEGORIES,
+  CORPORATE_MENU_COLUMNS,
+  JOURNAL_MENU_COLUMNS,
+  SHOP_SEGMENTS,
 } from "@/data/navigation";
+import { useStore } from "@/context/StoreContext";
 import { BrandLogo } from "./BrandLogo";
 
 interface CategoryDirectoryDrawerProps {
@@ -25,348 +29,285 @@ export function CategoryDirectoryDrawer({
   open,
   onClose,
 }: CategoryDirectoryDrawerProps) {
-  // Mobile/accordion expansion state
-  const [expandedMain, setExpandedMain] = useState<string | null>("home-decor");
-  const [expandedCol, setExpandedCol] = useState<string | null>("home-decor::Art");
+  const { setActiveModal, wishlist, userAccount } = useStore();
+  const [expandedTop, setExpandedTop] = useState<string | null>("shop");
+  const [expandedSeg, setExpandedSeg] = useState<string | null>("home-decor");
 
   useEffect(() => {
     if (!open) return;
-    const prevOverflow = document.body.style.overflow;
+    const prev = document.body.style.overflow;
     document.body.style.overflow = "hidden";
-    const onKeyDown = (e: KeyboardEvent) => {
+    const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") onClose();
     };
-    window.addEventListener("keydown", onKeyDown);
+    window.addEventListener("keydown", onKey);
     return () => {
-      document.body.style.overflow = prevOverflow;
-      window.removeEventListener("keydown", onKeyDown);
+      document.body.style.overflow = prev;
+      window.removeEventListener("keydown", onKey);
     };
   }, [open, onClose]);
-
-  const toggleMain = (id: string) => {
-    setExpandedMain((prev) => (prev === id ? null : id));
-  };
-
-  const toggleCol = (key: string) => {
-    setExpandedCol((prev) => (prev === key ? null : key));
-  };
 
   return (
     <AnimatePresence>
       {open && (
         <div
-          className="fixed inset-0 z-50 flex"
+          className="fixed inset-0 z-50 flex lg:hidden"
           role="dialog"
           aria-modal="true"
-          aria-label="ShobDeal Complete Category Directory"
+          aria-label="Mobile Navigation"
         >
-          {/* Dimmed backdrop */}
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            transition={{ duration: 0.2 }}
             onClick={onClose}
-            className="fixed inset-0 bg-black/45 backdrop-blur-[2px]"
+            className="fixed inset-0 bg-[#242321]/50 backdrop-blur-[2px]"
           />
 
-          {/* Slide-over Comprehensive Category Directory Panel */}
           <motion.aside
             initial={{ x: "-100%" }}
             animate={{ x: 0 }}
             exit={{ x: "-100%" }}
-            transition={{ type: "spring", damping: 32, stiffness: 320 }}
-            className="relative z-10 flex h-dvh w-full max-w-[920px] flex-col bg-[#fcfbf9] shadow-2xl"
+            transition={{ type: "spring", damping: 30, stiffness: 310 }}
+            className="relative z-10 flex h-dvh w-full max-w-[360px] flex-col bg-[#F2EEE6] shadow-2xl"
           >
             {/* Header */}
-            <div className="flex items-center justify-between border-b border-[#e6e4df] bg-white px-6 sm:px-8 h-[72px] shrink-0">
-              <div className="flex items-center gap-4">
-                <Link href="/" onClick={onClose}>
-                  <BrandLogo variant="dark" size="sm" />
-                </Link>
-                <span className="hidden sm:inline-block h-4 w-px bg-[#e6e4df]" />
-                <span className="hidden sm:inline-block text-[11px] uppercase tracking-[0.2em] text-[#6d6b66]">
-                  All Categories Directory
-                </span>
-              </div>
-
+            <div className="flex items-center justify-between border-b border-[#242321]/14 bg-[#F2EEE6] px-5 h-[64px] shrink-0">
+              <Link href="/" onClick={onClose}>
+                <BrandLogo variant="dark" size="sm" />
+              </Link>
               <button
                 type="button"
                 onClick={onClose}
-                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs uppercase tracking-[0.14em] text-[#4c4b47] hover:text-[#0a0a0a] transition-colors cursor-pointer"
-                aria-label="Close category directory"
+                className="p-1.5 text-[#242321] cursor-pointer"
+                aria-label="Close navigation"
               >
-                <span className="hidden sm:inline">Close</span>
                 <X className="h-5 w-5" />
               </button>
             </div>
 
-            {/* Scrollable Directory Body */}
-            <div className="flex-1 overflow-y-auto px-6 sm:px-8 py-8">
-              {/* Desktop & Tablet Spacious Multi-column Directory */}
-              <div className="hidden md:block space-y-10">
-                {MAIN_NAV_CATEGORIES.map((main) => (
-                  <section
-                    key={main.id}
-                    className="border-b border-[#e6e4df] pb-8 last:border-b-0"
-                  >
-                    <div className="flex items-baseline justify-between mb-5">
-                      {main.href ? (
-                        <Link
-                          href={main.href}
-                          onClick={onClose}
-                          className="font-serif text-2xl font-medium text-[#0a0a0a] hover:text-[#173530] transition-colors"
+            {/* Expandable Nested Accordions */}
+            <div className="flex-1 overflow-y-auto px-5 py-4 divide-y divide-[#242321]/12">
+              {/* 1. SHOP (All 8 Segments in Exact Order) */}
+              <div className="py-1">
+                <button
+                  type="button"
+                  onClick={() =>
+                    setExpandedTop(expandedTop === "shop" ? null : "shop")
+                  }
+                  className="flex w-full items-center justify-between py-3 text-left font-serif text-xl text-[#242321] cursor-pointer"
+                >
+                  <span>Shop</span>
+                  <ChevronDown
+                    className={`h-4 w-4 transition-transform ${
+                      expandedTop === "shop" ? "rotate-180 text-[#29453F]" : ""
+                    }`}
+                  />
+                </button>
+
+                {expandedTop === "shop" && (
+                  <div className="pb-3 pl-2 space-y-1">
+                    {SHOP_SEGMENTS.map((seg) => {
+                      const segOpen = expandedSeg === seg.id;
+                      return (
+                        <div
+                          key={seg.id}
+                          className="border-l border-[#242321]/15 pl-3"
                         >
-                          {main.label}
-                        </Link>
-                      ) : (
-                        <h2 className="font-serif text-2xl font-medium text-[#0a0a0a]">
-                          {main.label}
-                        </h2>
-                      )}
-                      {main.href && (
-                        <Link
-                          href={main.href}
-                          onClick={onClose}
-                          className="font-serif italic text-sm text-[#173530] hover:underline underline-offset-4"
-                        >
-                          Explore {main.label}
-                        </Link>
-                      )}
-                    </div>
-
-                    {main.statusBanner && (
-                      <p className="mb-4 text-xs text-[#6d6b66] bg-white border border-[#eceae4] px-4 py-2.5">
-                        {main.statusBanner.description}
-                      </p>
-                    )}
-
-                    <div
-                      className={`grid gap-x-8 gap-y-6 ${
-                        main.columnsLayout === "five"
-                          ? "grid-cols-2 lg:grid-cols-3"
-                          : main.columnsLayout === "three"
-                          ? "grid-cols-3"
-                          : "grid-cols-2"
-                      }`}
-                    >
-                      {main.columns.map((col) => (
-                        <div key={`${main.id}-${col.heading}`}>
-                          <h3 className="text-[12px] font-semibold uppercase tracking-[0.14em] text-[#0a0a0a] border-b border-[#eceae4] pb-1.5 mb-2.5">
-                            {col.heading}
-                          </h3>
-                          {col.emptyNote && (
-                            <p className="text-[11px] text-[#7a7770] mb-2 leading-relaxed">
-                              {col.emptyNote}
-                            </p>
-                          )}
-                          <ul className="space-y-1.5">
-                            {col.items.map((item) => (
-                              <li key={`${col.heading}-${item.label}`}>
-                                {item.href ? (
-                                  <Link
-                                    href={item.href}
-                                    onClick={onClose}
-                                    className={`text-[13px] transition-colors ${
-                                      item.isViewAll
-                                        ? "font-serif italic text-[#173530] hover:underline underline-offset-4"
-                                        : "text-[#5c5c58] hover:text-[#173530]"
-                                    }`}
-                                  >
-                                    {item.label}
-                                  </Link>
-                                ) : (
-                                  <span className="inline-flex items-center gap-1.5 text-[12.5px] text-[#9b9890]">
-                                    <span>{item.label}</span>
-                                    {item.note && (
-                                      <span className="text-[9px] uppercase tracking-[0.12em] border border-[#e6e4df] px-1">
-                                        {item.note}
-                                      </span>
-                                    )}
-                                  </span>
-                                )}
-                              </li>
-                            ))}
-                          </ul>
-                        </div>
-                      ))}
-                    </div>
-                  </section>
-                ))}
-              </div>
-
-              {/* Mobile Expandable Nested Accordion */}
-              <div className="md:hidden divide-y divide-[#e6e4df]">
-                {MAIN_NAV_CATEGORIES.map((main) => {
-                  const isOpen = expandedMain === main.id;
-                  return (
-                    <div key={main.id} className="py-1">
-                      <button
-                        type="button"
-                        onClick={() => toggleMain(main.id)}
-                        className="flex w-full items-center justify-between py-3.5 text-left cursor-pointer"
-                        aria-expanded={isOpen}
-                      >
-                        <span className="font-serif text-[21px] font-medium text-[#0a0a0a]">
-                          {main.label}
-                        </span>
-                        <ChevronDown
-                          className={`h-4 w-4 text-[#5c5c58] transition-transform duration-200 ${
-                            isOpen ? "rotate-180 text-[#173530]" : ""
-                          }`}
-                        />
-                      </button>
-
-                      <AnimatePresence initial={false}>
-                        {isOpen && (
-                          <motion.div
-                            initial={{ height: 0, opacity: 0 }}
-                            animate={{ height: "auto", opacity: 1 }}
-                            exit={{ height: 0, opacity: 0 }}
-                            transition={{ duration: 0.22 }}
-                            className="overflow-hidden"
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setExpandedSeg(segOpen ? null : seg.id)
+                            }
+                            className="flex w-full items-center justify-between py-2 text-left text-sm font-medium text-[#242321] cursor-pointer"
                           >
-                            <div className="pb-4 pl-2 space-y-2">
-                              {main.statusBanner && (
-                                <p className="text-xs text-[#6d6b66] bg-white border border-[#eceae4] p-3 mb-2 leading-relaxed">
-                                  {main.statusBanner.description}
-                                </p>
-                              )}
+                            <span>{seg.label}</span>
+                            <ChevronDown
+                              className={`h-3.5 w-3.5 text-[#57544f] transition-transform ${
+                                segOpen ? "rotate-180" : ""
+                              }`}
+                            />
+                          </button>
 
-                              {main.columns.map((col) => {
-                                const colKey = `${main.id}::${col.heading}`;
-                                const colOpen = expandedCol === colKey;
-                                return (
-                                  <div
-                                    key={colKey}
-                                    className="border-l border-[#e2dfd9] pl-3.5"
-                                  >
-                                    <button
-                                      type="button"
-                                      onClick={() => toggleCol(colKey)}
-                                      className="flex w-full items-center justify-between py-2 text-left text-[12px] font-semibold uppercase tracking-[0.12em] text-[#2c2c29] cursor-pointer"
-                                      aria-expanded={colOpen}
-                                    >
-                                      <span>{col.heading}</span>
-                                      <ChevronDown
-                                        className={`h-3.5 w-3.5 text-[#7a7770] transition-transform duration-200 ${
-                                          colOpen ? "rotate-180" : ""
-                                        }`}
-                                      />
-                                    </button>
-                                    <AnimatePresence initial={false}>
-                                      {colOpen && (
-                                        <motion.ul
-                                          initial={{ height: 0, opacity: 0 }}
-                                          animate={{
-                                            height: "auto",
-                                            opacity: 1,
-                                          }}
-                                          exit={{ height: 0, opacity: 0 }}
-                                          transition={{ duration: 0.18 }}
-                                          className="overflow-hidden space-y-2 pb-2.5 pl-1"
+                          {segOpen && (
+                            <div className="pb-2.5 pl-1 space-y-3">
+                              {seg.columns.map((col) => (
+                                <div key={`${seg.id}-${col.heading}`}>
+                                  <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[#29453F] mb-1">
+                                    {col.heading}
+                                  </p>
+                                  <ul className="space-y-1.5">
+                                    {col.items.map((it) => (
+                                      <li key={`${col.heading}-${it.label}`}>
+                                        <Link
+                                          href={it.href}
+                                          onClick={onClose}
+                                          className={`block text-[13px] ${
+                                            it.isEmphasis
+                                              ? "font-serif italic text-[#29453F] underline"
+                                              : "text-[#57544f]"
+                                          }`}
                                         >
-                                          {col.emptyNote && (
-                                            <li className="text-[11px] text-[#7a7770] leading-relaxed">
-                                              {col.emptyNote}
-                                            </li>
-                                          )}
-                                          {col.items.map((item) => (
-                                            <li key={`${colKey}-${item.label}`}>
-                                              {item.href ? (
-                                                <Link
-                                                  href={item.href}
-                                                  onClick={onClose}
-                                                  className={`block text-[13px] ${
-                                                    item.isViewAll
-                                                      ? "font-serif italic text-[#173530] underline underline-offset-4 pt-0.5"
-                                                      : "text-[#5c5c58]"
-                                                  }`}
-                                                >
-                                                  {item.label}
-                                                </Link>
-                                              ) : (
-                                                <span className="inline-flex items-center gap-1.5 text-[12.5px] text-[#9b9890]">
-                                                  <span>{item.label}</span>
-                                                  {item.note && (
-                                                    <span className="text-[9px] uppercase tracking-[0.12em] border border-[#e6e4df] px-1">
-                                                      {item.note}
-                                                    </span>
-                                                  )}
-                                                </span>
-                                              )}
-                                            </li>
-                                          ))}
-                                        </motion.ul>
-                                      )}
-                                    </AnimatePresence>
-                                  </div>
-                                );
-                              })}
+                                          {it.label}
+                                        </Link>
+                                      </li>
+                                    ))}
+                                  </ul>
+                                </div>
+                              ))}
                             </div>
-                          </motion.div>
-                        )}
-                      </AnimatePresence>
-                    </div>
-                  );
-                })}
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
               </div>
 
-              {/* Storefront Collections synced with main header navigation */}
-              <section className="mt-8 pt-8 border-t border-[#e6e4df]">
-                <h2 className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#173530] mb-4">
-                  All Live Storefront Collections
-                </h2>
-                <div className="flex flex-wrap gap-2">
-                  <Link
-                    href="/shop"
-                    onClick={onClose}
-                    className="border border-[#173530] bg-[#173530] text-white px-3.5 py-1.5 text-[12px] italic font-serif hover:bg-[#102723] transition-colors"
-                  >
-                    Browse All Editions
-                  </Link>
-                  {HEADER_FILTER_TABS.map((tab) => (
-                    <Link
-                      key={tab.id}
-                      href={`/shop?category=${tab.id}`}
-                      onClick={onClose}
-                      className="border border-[#dcdad4] bg-white px-3.5 py-1.5 text-[12px] text-[#2c2c29] hover:border-[#173530] hover:text-[#173530] transition-colors"
-                    >
-                      {tab.label}
-                    </Link>
-                  ))}
-                </div>
-              </section>
-            </div>
+              {/* 2. THE JOURNAL */}
+              <div className="py-1">
+                <button
+                  type="button"
+                  onClick={() =>
+                    setExpandedTop(expandedTop === "journal" ? null : "journal")
+                  }
+                  className="flex w-full items-center justify-between py-3 text-left font-serif text-xl text-[#242321] cursor-pointer"
+                >
+                  <span>The Journal</span>
+                  <ChevronDown
+                    className={`h-4 w-4 transition-transform ${
+                      expandedTop === "journal"
+                        ? "rotate-180 text-[#29453F]"
+                        : ""
+                    }`}
+                  />
+                </button>
+                {expandedTop === "journal" && (
+                  <div className="pb-3 pl-3 space-y-3">
+                    {JOURNAL_MENU_COLUMNS.map((col) => (
+                      <div key={col.heading}>
+                        <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[#29453F] mb-1">
+                          {col.heading}
+                        </p>
+                        <ul className="space-y-1.5">
+                          {col.items.map((it) => (
+                            <li key={it.label}>
+                              <Link
+                                href={it.href}
+                                onClick={onClose}
+                                className="block text-[13px] text-[#57544f]"
+                              >
+                                {it.label}
+                              </Link>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
 
-            {/* Footer Utility Strip */}
-            <div className="border-t border-[#e6e4df] bg-white px-6 sm:px-8 py-4 flex flex-wrap items-center justify-between gap-4 text-[12px] shrink-0">
-              <div className="flex flex-wrap items-center gap-5">
+              {/* 3. CORPORATE */}
+              <div className="py-1">
+                <button
+                  type="button"
+                  onClick={() =>
+                    setExpandedTop(
+                      expandedTop === "corporate" ? null : "corporate"
+                    )
+                  }
+                  className="flex w-full items-center justify-between py-3 text-left font-serif text-xl text-[#242321] cursor-pointer"
+                >
+                  <span>Corporate</span>
+                  <ChevronDown
+                    className={`h-4 w-4 transition-transform ${
+                      expandedTop === "corporate"
+                        ? "rotate-180 text-[#29453F]"
+                        : ""
+                    }`}
+                  />
+                </button>
+                {expandedTop === "corporate" && (
+                  <div className="pb-3 pl-3 space-y-3">
+                    {CORPORATE_MENU_COLUMNS.map((col) => (
+                      <div key={col.heading}>
+                        <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[#29453F] mb-1">
+                          {col.heading}
+                        </p>
+                        <ul className="space-y-1.5">
+                          {col.items.map((it) => (
+                            <li key={it.label}>
+                              <Link
+                                href={it.href}
+                                onClick={onClose}
+                                className="block text-[13px] text-[#57544f]"
+                              >
+                                {it.label}
+                              </Link>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              {/* Account & Quick Links */}
+              <div className="py-4 space-y-3 text-sm">
+                <button
+                  type="button"
+                  onClick={() => {
+                    onClose();
+                    setActiveModal("signin");
+                  }}
+                  className="flex w-full items-center gap-2.5 text-[#242321] cursor-pointer"
+                >
+                  <User className="h-4 w-4 text-[#29453F]" />
+                  <span>
+                    {userAccount ? userAccount.name : "Sign In / Account"}
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    onClose();
+                    setActiveModal("register");
+                  }}
+                  className="flex w-full items-center gap-2.5 text-[#242321] cursor-pointer"
+                >
+                  <Sparkles className="h-4 w-4 text-[#643940]" />
+                  <span>ShobDeal Club</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    onClose();
+                    setActiveModal("wishlist");
+                  }}
+                  className="flex w-full items-center gap-2.5 text-[#242321] cursor-pointer"
+                >
+                  <Heart className="h-4 w-4 text-[#643940]" />
+                  <span>Wishlist ({wishlist.length})</span>
+                </button>
                 <Link
                   href="/track-order"
                   onClick={onClose}
-                  className="inline-flex items-center gap-1.5 text-[#2c2c29] hover:text-[#173530] transition-colors"
+                  className="flex items-center gap-2.5 text-[#242321]"
                 >
-                  <PackageSearch className="h-4 w-4 text-[#173530]" />
+                  <PackageSearch className="h-4 w-4 text-[#29453F]" />
                   <span>Track Order</span>
                 </Link>
                 <Link
-                  href="/custom-gifting"
+                  href="/admin"
                   onClick={onClose}
-                  className="inline-flex items-center gap-1.5 text-[#2c2c29] hover:text-[#173530] transition-colors"
+                  className="flex items-center gap-2.5 text-xs uppercase tracking-[0.14em] text-[#57544f] pt-2"
                 >
-                  <Sparkles className="h-4 w-4 text-[#173530]" />
-                  <span>Custom &amp; Bulk Studio</span>
+                  <ShieldCheck className="h-4 w-4" />
+                  <span>Admin Portal</span>
                 </Link>
               </div>
-              <Link
-                href="/admin"
-                onClick={onClose}
-                className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-[#5c5c58] hover:text-[#173530] transition-colors"
-              >
-                <ShieldCheck className="h-3.5 w-3.5" />
-                <span>Admin Portal</span>
-              </Link>
             </div>
           </motion.aside>
         </div>

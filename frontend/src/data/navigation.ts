@@ -1,107 +1,78 @@
-export interface NavItemLink {
+export interface NavLinkItem {
   label: string;
-  /** Real destination route. Omit when no corresponding collection/page exists yet. */
-  href?: string;
-  /** Visually distinguish collection-level View All links in italic style. */
-  isViewAll?: boolean;
-  /** Optional subtle note shown when href is absent. */
-  note?: string;
+  href: string;
+  isEmphasis?: boolean;
 }
 
 export interface MegaMenuColumn {
   heading: string;
   headingHref?: string;
-  items: NavItemLink[];
-  /** Optional quiet editorial description shown underneath heading when items are minimal. */
-  emptyNote?: string;
+  items: NavLinkItem[];
 }
 
-export interface MainNavCategory {
+export interface ShopSegment {
   id: string;
   label: string;
-  /** Optional direct destination when clicking the main heading itself. */
-  href?: string;
-  /** Editorial subtitle displayed inside mega menu if helpful. */
-  subtitle?: string;
-  /** Grid column layout for desktop mega menu. */
-  columnsLayout: "five" | "three" | "two";
+  href: string;
+  tagline: string;
+  promoImage: string;
+  promoTitle: string;
+  promoDescription: string;
+  promoHref: string;
+  /** Used by Home Décor's 5-column layout or standard multi-column subcategories. */
   columns: MegaMenuColumn[];
-  /** Optional quiet notice block for upcoming sections without dedicated catalogue items yet. */
-  statusBanner?: {
-    title: string;
-    description: string;
-    ctaLabel?: string;
-    ctaHref?: string;
-  };
-}
-
-export interface HeaderFilterTab {
-  id: string;
-  label: string;
-  categorySlugs: string[];
-}
-
-/** Shared filter tabs matching the exact 6 header headings for Home & Shop filter pills. */
-export const HEADER_FILTER_TABS: HeaderFilterTab[] = [
-  {
-    id: "home-decor",
-    label: "Home Decor",
-    categorySlugs: [
-      "islamic-calligraphy",
-      "wall-art-frames",
-      "nikahnama-memory",
-      "gallery-sets",
-    ],
-  },
-  {
-    id: "gift-boxes",
-    label: "Gift Boxes",
-    categorySlugs: ["gift-hampers", "nikahnama-memory"],
-  },
-  { id: "chocolate-box", label: "Chocolate Box", categorySlugs: [] },
-  { id: "pantry", label: "Pantry", categorySlugs: [] },
-  {
-    id: "corporate-gifting",
-    label: "Corporate Gifting",
-    categorySlugs: ["corporate-gifting"],
-  },
-  { id: "the-journal", label: "The Journal", categorySlugs: [] },
-];
-
-export function filterProductsByHeaderTab<T extends { categorySlug: string }>(
-  products: T[],
-  tabOrSlug: string
-): T[] {
-  if (tabOrSlug === "all") return products;
-  const tab = HEADER_FILTER_TABS.find((t) => t.id === tabOrSlug);
-  if (tab) {
-    return products.filter((p) => tab.categorySlugs.includes(p.categorySlug));
-  }
-  return products.filter((p) => p.categorySlug === tabOrSlug);
 }
 
 /**
- * Exact sequence & spelling specified for ShobDeal's main navigation.
- * Every href maps strictly to an existing route, category slug, or product slug in this project.
- * Items without a matching catalogue destination omit `href` so no broken links or fake collections are created.
+ * FINAL Main Segment Order inside "Shop" (Section 4 of Master Specification).
+ * Corporate MUST NOT appear inside Shop.
+ * Build Your Own MUST always be LAST.
+ * Premium Dates MUST NEVER mention Ajwa or Medjool.
  */
-export const MAIN_NAV_CATEGORIES: MainNavCategory[] = [
+export const SHOP_SEGMENTS: ShopSegment[] = [
+  {
+    id: "new-in",
+    label: "New In",
+    href: "/shop?sort=newest",
+    tagline: "Fresh arrivals crafted in our Dhaka framing studio.",
+    promoImage: "/images/curated/stories-of-soul.jpg",
+    promoTitle: "Seasonal Frame Releases",
+    promoDescription:
+      "Explore our newest wooden glass prints and tailored gift boxes.",
+    promoHref: "/shop?sort=newest",
+    columns: [
+      {
+        heading: "New In",
+        headingHref: "/shop?sort=newest",
+        items: [
+          { label: "New Arrivals", href: "/shop?sort=newest" },
+          { label: "All New In", href: "/shop?sort=newest", isEmphasis: true },
+        ],
+      },
+    ],
+  },
   {
     id: "home-decor",
-    label: "Home Decor",
-    href: "/shop?category=wall-art-frames",
-    columnsLayout: "five",
+    label: "Home Décor",
+    href: "/shop?segment=home-decor",
+    tagline:
+      "Hand-finished solid timber frames, sacred calligraphy & architectural gallery suites.",
+    promoImage: "/images/shobdeal/cover-gallery.jpg",
+    promoTitle: "Signature Gallery Walls",
+    promoDescription:
+      "Curated multi-frame combinations in Natural Wood, Black, White & Walnut.",
+    promoHref: "/shop?category=gallery-sets",
     columns: [
       {
         heading: "Art",
         headingHref: "/shop?category=wall-art-frames",
         items: [
-          { label: "Ancient", note: "Soon" },
-          { label: "Medieval", note: "Soon" },
+          { label: "Ancient", href: "/shop?segment=home-decor&sub=ancient" },
+          { label: "Medieval", href: "/shop?segment=home-decor&sub=medieval" },
           { label: "Modern", href: "/products/stories-of-the-soul-abstract-frame" },
           { label: "Abstract", href: "/products/stories-of-the-soul-abstract-frame" },
           { label: "Paintings", href: "/shop?category=wall-art-frames" },
-          { label: "View All", href: "/shop?category=wall-art-frames", isViewAll: true },
+          { label: "View All", href: "/shop?category=wall-art-frames", isEmphasis: true },
         ],
       },
       {
@@ -110,8 +81,8 @@ export const MAIN_NAV_CATEGORIES: MainNavCategory[] = [
         items: [
           { label: "Calligraphy", href: "/shop?category=islamic-calligraphy" },
           { label: "Ayat & Dua", href: "/products/surah-al-kahf-architectural-frame" },
-          { label: "Islamic Abstract Art", note: "Soon" },
-          { label: "View All", href: "/shop?category=islamic-calligraphy", isViewAll: true },
+          { label: "Islamic Abstract Art", href: "/products/4-qul-sacred-calligraphy-set" },
+          { label: "View All", href: "/shop?category=islamic-calligraphy", isEmphasis: true },
         ],
       },
       {
@@ -119,11 +90,11 @@ export const MAIN_NAV_CATEGORIES: MainNavCategory[] = [
         headingHref: "/shop?category=nikahnama-memory",
         items: [
           { label: "Nikah Nama", href: "/products/bespoke-nikahnama-heirloom-frame" },
-          { label: "Kids Frames", note: "Soon" },
+          { label: "Kids Frames", href: "/shop?category=nikahnama-memory&sub=kids-frames" },
           { label: "Photo Frames", href: "/products/memory-keepsake-gift-frame" },
-          { label: "Family Frames", note: "Soon" },
+          { label: "Family Frames", href: "/shop?category=nikahnama-memory&sub=family-frames" },
           { label: "Custom Frames", href: "/custom-gifting" },
-          { label: "View All", href: "/shop?category=nikahnama-memory", isViewAll: true },
+          { label: "View All", href: "/shop?category=nikahnama-memory", isEmphasis: true },
         ],
       },
       {
@@ -131,101 +102,114 @@ export const MAIN_NAV_CATEGORIES: MainNavCategory[] = [
         headingHref: "/shop?category=gallery-sets",
         items: [
           { label: "Living Room", href: "/products/artisan-living-room-gallery-trio" },
-          { label: "Bedroom", note: "Soon" },
-          { label: "Kids Room", note: "Soon" },
+          { label: "Bedroom", href: "/shop?category=gallery-sets&sub=bedroom" },
+          { label: "Kids Room", href: "/shop?category=gallery-sets&sub=kids-room" },
           { label: "Frame Sets", href: "/shop?category=gallery-sets" },
           { label: "Gallery Walls", href: "/products/signature-ten-piece-gallery-wall" },
-          { label: "View All", href: "/shop?category=gallery-sets", isViewAll: true },
+          { label: "View All", href: "/shop?category=gallery-sets", isEmphasis: true },
         ],
       },
       {
         heading: "Wooden Engraved",
-        emptyNote:
-          "No standalone wooden engraved frame collection is listed yet. Related monogrammed work is available below.",
+        headingHref: "/shop?segment=wooden-engraved",
         items: [
           {
-            label: "Monogrammed Leather Journal & Box",
+            label: "Monogrammed Leather & Wood Keepsakes",
             href: "/products/custom-leather-journal-gift-set",
           },
-          {
-            label: "Custom Engraving Inquiry",
-            href: "/custom-gifting",
-          },
+          { label: "Custom Engraved Commissions", href: "/custom-gifting" },
+          { label: "View All", href: "/shop?segment=wooden-engraved", isEmphasis: true },
         ],
       },
     ],
   },
   {
-    id: "gift-boxes",
-    label: "Gift Boxes",
-    href: "/shop?category=gift-hampers",
-    columnsLayout: "three",
+    id: "gift-hampers",
+    label: "Gift Hampers",
+    href: "/shop?segment=gift-hampers",
+    tagline:
+      "Thoughtful satin-ribboned gift hampers curated for every milestone.",
+    promoImage: "/images/shobdeal/corporate-gift-diary.jpg",
+    promoTitle: "Festive & Occasion Gifting",
+    promoDescription:
+      "Browse seasonal collections for Ramadan, Eid, Pohela Boishakh & more.",
+    promoHref: "/occasions",
     columns: [
       {
-        heading: "Curated Hampers",
-        headingHref: "/shop?category=gift-hampers",
+        heading: "Gift Hampers",
+        headingHref: "/shop?segment=gift-hampers",
         items: [
           {
-            label: "Monogrammed Leather Journal & Ribbon Box",
-            href: "/products/custom-leather-journal-gift-set",
+            label: "Islamic Condolence Gifts",
+            href: "/shop?segment=gift-hampers&sub=condolence",
           },
           {
-            label: "Executive Branded Corporate Hamper",
-            href: "/products/executive-brand-gift-hamper",
-          },
-          { label: "View All", href: "/shop?category=gift-hampers", isViewAll: true },
-        ],
-      },
-      {
-        heading: "Keepsake & Heirloom",
-        headingHref: "/shop?category=nikahnama-memory",
-        items: [
-          {
-            label: "Bespoke Nikahnama Heirloom Frame",
+            label: "Wedding & Nikah Gift Hampers",
             href: "/products/bespoke-nikahnama-heirloom-frame",
           },
           {
-            label: "Custom Memory & Moment Frame",
-            href: "/products/memory-keepsake-gift-frame",
+            label: "Festive & Occasion Gifting",
+            href: "/occasions",
           },
-          { label: "View All", href: "/shop?category=nikahnama-memory", isViewAll: true },
+          {
+            label: "Birthday Gift Hampers",
+            href: "/shop?segment=gift-hampers&sub=birthday",
+          },
+          {
+            label: "Couple & Anniversary Gifts",
+            href: "/shop?segment=gift-hampers&sub=anniversary",
+          },
         ],
       },
       {
-        heading: "Gifting Services",
-        headingHref: "/custom-gifting",
+        heading: "Home & Milestones",
+        headingHref: "/shop?category=gift-hampers",
         items: [
-          { label: "Bulk & Custom Gift Boxes", href: "/custom-gifting" },
-          { label: "Signature Ribbon Wrapping", href: "/shop" },
+          {
+            label: "Aqiqah & Newborn Gifts",
+            href: "/shop?segment=gift-hampers&sub=aqiqah",
+          },
+          {
+            label: "Housewarming Hampers",
+            href: "/products/artisan-living-room-gallery-trio",
+          },
+          { label: "Sale", href: "/shop?sale=true" },
+          {
+            label: "All Gift Hampers",
+            href: "/shop?category=gift-hampers",
+            isEmphasis: true,
+          },
         ],
       },
     ],
   },
   {
-    id: "chocolate-box",
-    label: "Chocolate Box",
-    columnsLayout: "two",
-    statusBanner: {
-      title: "Chocolate Box Collection — Coming Soon",
-      description:
-        "No chocolate box collection is published in the current ShobDeal catalogue yet. Explore our existing gift hampers or request a custom curated box.",
-      ctaLabel: "Browse Curated Hampers",
-      ctaHref: "/shop?category=gift-hampers",
-    },
+    id: "chocolates",
+    label: "Chocolates",
+    href: "/shop?segment=chocolates",
+    tagline: "Artisanal chocolate assortments crafted for gifting.",
+    promoImage: "/images/curated/corporate-hamper.jpg",
+    promoTitle: "Build Your Own Chocolate Box",
+    promoDescription:
+      "Pair curated box finishes with personalized ribbon sleeves and notes.",
+    promoHref: "/build-your-own?tab=chocolate-box",
     columns: [
       {
-        heading: "Available Gift Collections",
+        heading: "Chocolate Collections",
+        headingHref: "/shop?segment=chocolates",
         items: [
-          { label: "Curated Hampers", href: "/shop?category=gift-hampers" },
-          { label: "Corporate & Gift Boxes", href: "/shop?category=corporate-gifting" },
-          { label: "View All Available", href: "/shop", isViewAll: true },
+          { label: "Assorted Chocolate Boxes", href: "/shop?segment=chocolates&sub=assorted" },
+          { label: "Premium Dark Chocolate", href: "/shop?segment=chocolates&sub=dark" },
+          { label: "Milk Chocolate", href: "/shop?segment=chocolates&sub=milk" },
+          { label: "Festive Collection", href: "/occasions" },
         ],
       },
       {
-        heading: "Custom Curation",
+        heading: "Gifting & Custom",
         items: [
-          { label: "Request a Bespoke Box", href: "/custom-gifting" },
-          { label: "Track an Existing Order", href: "/track-order" },
+          { label: "Corporate Chocolates", href: "/corporate" },
+          { label: "Chocolate & Flowers", href: "/shop?segment=chocolates&sub=flowers" },
+          { label: "All Chocolates", href: "/shop?segment=chocolates", isEmphasis: true },
         ],
       },
     ],
@@ -233,98 +217,275 @@ export const MAIN_NAV_CATEGORIES: MainNavCategory[] = [
   {
     id: "pantry",
     label: "Pantry",
-    columnsLayout: "two",
-    statusBanner: {
-      title: "Pantry Collection — Coming Soon",
-      description:
-        "No pantry products are currently listed in the ShobDeal catalogue. You can browse available hampers or submit a custom gifting brief.",
-      ctaLabel: "Explore Current Catalogue",
-      ctaHref: "/shop",
-    },
+    href: "/shop?segment=pantry",
+    tagline: "Small-batch pantry staples selected for thoughtful tables and gifts.",
+    promoImage: "/images/shobdeal/custom-memory-frame.jpg",
+    promoTitle: "Gourmet Pantry Hampers",
+    promoDescription:
+      "Combine pantry jars and seasonal selections in custom ShobDeal boxes.",
+    promoHref: "/build-your-own",
     columns: [
       {
-        heading: "Available Collections",
+        heading: "Artisanal Staples",
+        headingHref: "/shop?segment=pantry",
         items: [
-          { label: "Curated Hampers", href: "/shop?category=gift-hampers" },
-          { label: "Nikahnama & Memory", href: "/shop?category=nikahnama-memory" },
-          { label: "View All Available", href: "/shop", isViewAll: true },
+          { label: "Premium Dates", href: "/shop?segment=pantry&sub=premium-dates" },
+          { label: "Organic Honey", href: "/shop?segment=pantry&sub=organic-honey" },
+          { label: "Dry Fruits & Nuts", href: "/shop?segment=pantry&sub=dry-fruits" },
+          { label: "Signature Spices", href: "/shop?segment=pantry&sub=spices" },
         ],
       },
       {
-        heading: "Studio Assistance",
+        heading: "Beverages & Hampers",
         items: [
-          { label: "Corporate & Custom Orders", href: "/custom-gifting" },
-          { label: "Track Order", href: "/track-order" },
+          { label: "Tea & Coffee", href: "/shop?segment=pantry&sub=tea-coffee" },
+          { label: "Ghee & Organic Oils", href: "/shop?segment=pantry&sub=ghee-oils" },
+          { label: "Gourmet Hampers", href: "/shop?category=gift-hampers" },
+          { label: "All Pantry", href: "/shop?segment=pantry", isEmphasis: true },
         ],
       },
     ],
   },
   {
-    id: "corporate-gifting",
-    label: "Corporate Gifting",
-    href: "/custom-gifting",
-    columnsLayout: "three",
+    id: "books",
+    label: "Books",
+    href: "/shop?segment=books",
+    tagline: "Curated titles for personal libraries, study, and gifting.",
+    promoImage: "/images/curated/islamic-calligraphy.jpg",
+    promoTitle: "Book & Gift Bundles",
+    promoDescription:
+      "Pair hardcover reading editions with framed calligraphy or leather journals.",
+    promoHref: "/build-your-own",
     columns: [
       {
-        heading: "Executive Editions",
-        headingHref: "/shop?category=corporate-gifting",
+        heading: "Reading & Reflection",
+        headingHref: "/shop?segment=books",
         items: [
           {
-            label: "Executive Branded Corporate Hamper",
-            href: "/products/executive-brand-gift-hamper",
+            label: "Islamic Literature — Tafsir, Hadith & Seerah",
+            href: "/shop?segment=books&sub=islamic-literature",
           },
+          { label: "Personal Growth", href: "/shop?segment=books&sub=personal-growth" },
           {
-            label: "Monogrammed Leather Journal & Ribbon Box",
-            href: "/products/custom-leather-journal-gift-set",
+            label: "Fiction & Bangla Literature",
+            href: "/shop?segment=books&sub=fiction-bangla",
           },
-          { label: "View All", href: "/shop?category=corporate-gifting", isViewAll: true },
+          { label: "Children's Books", href: "/shop?segment=books&sub=childrens" },
+          { label: "Poetry", href: "/shop?segment=books&sub=poetry" },
         ],
       },
       {
-        heading: "Brand Personalization",
-        headingHref: "/custom-gifting",
+        heading: "Editions & Bundles",
         items: [
-          { label: "Request Custom Proposal", href: "/custom-gifting" },
-          { label: "Bulk Gallery Wall Suites", href: "/shop?category=gallery-sets" },
-        ],
-      },
-      {
-        heading: "Client Support",
-        items: [
-          { label: "Track Order", href: "/track-order" },
-          { label: "Express Checkout", href: "/checkout" },
+          { label: "Biography & History", href: "/shop?segment=books&sub=biography" },
+          { label: "Gift Editions", href: "/shop?segment=books&sub=gift-editions" },
+          { label: "Book & Gift Bundles", href: "/shop?segment=books&sub=bundles" },
+          { label: "All Books", href: "/shop?segment=books", isEmphasis: true },
         ],
       },
     ],
   },
   {
-    id: "the-journal",
-    label: "The Journal",
-    columnsLayout: "two",
-    statusBanner: {
-      title: "The Journal — Coming Soon",
-      description:
-        "Editorial stories, framing guides, and gifting notes are not published yet. Explore our existing collections and studio services below.",
-      ctaLabel: "Visit Corporate & Custom Studio",
-      ctaHref: "/custom-gifting",
-    },
+    id: "sale",
+    label: "Sale",
+    href: "/shop?sale=true",
+    tagline: "Seasonal markdowns across selected frames and gift sets.",
+    promoImage: "/images/shobdeal/beyond-the-horizon.jpg",
+    promoTitle: "Seasonal Offers",
+    promoDescription:
+      "Enjoy up to 20% off selected wooden glass frames and triptychs.",
+    promoHref: "/shop?sale=true",
     columns: [
       {
-        heading: "Featured Collections",
+        heading: "Sale",
+        headingHref: "/shop?sale=true",
         items: [
-          { label: "Home Decor", href: "/shop?category=home-decor" },
-          { label: "Gift Boxes", href: "/shop?category=gift-boxes" },
-          { label: "Corporate Gifting", href: "/custom-gifting" },
-          { label: "View All", href: "/shop", isViewAll: true },
-        ],
-      },
-      {
-        heading: "ShobDeal Studio",
-        items: [
-          { label: "Bespoke & Bulk Inquiries", href: "/custom-gifting" },
-          { label: "Track Your Order", href: "/track-order" },
+          { label: "All Sale", href: "/shop?sale=true", isEmphasis: true },
+          { label: "Gallery Trio Offers", href: "/products/artisan-living-room-gallery-trio" },
+          { label: "Coastal Editions", href: "/products/beyond-the-horizon-coastal-frame" },
         ],
       },
     ],
+  },
+  {
+    id: "build-your-own",
+    label: "Build Your Own",
+    href: "/build-your-own",
+    tagline: "Design a tailored gift box, chocolate assortment, or gift card.",
+    promoImage: "/images/curated/nikahnama-frame.jpg",
+    promoTitle: "The Box Builder",
+    promoDescription:
+      "Choose your keepsake box finish, ribbon color, message card & contents.",
+    promoHref: "/build-your-own",
+    columns: [
+      {
+        heading: "Build Your Own",
+        headingHref: "/build-your-own",
+        items: [
+          { label: "Create Your Own Gift Box", href: "/build-your-own?tab=gift-box" },
+          { label: "Create Your Own Chocolate Box", href: "/build-your-own?tab=chocolate-box" },
+          { label: "Gift Cards", href: "/build-your-own?tab=gift-cards" },
+          { label: "All Custom Options", href: "/build-your-own", isEmphasis: true },
+          { label: "Box Builder Guide", href: "/journal/gift-presentation-guide" },
+        ],
+      },
+    ],
+  },
+];
+
+/** Section 5: The Journal Mega Menu (14 Subcategories) */
+export const JOURNAL_MENU_COLUMNS: MegaMenuColumn[] = [
+  {
+    heading: "Guides & Styling",
+    headingHref: "/journal",
+    items: [
+      { label: "Shop the Setup", href: "/journal/shop-the-setup" },
+      { label: "Frame Buying Guide", href: "/journal/frame-buying-guide" },
+      { label: "Chocolate Box Guide", href: "/journal/chocolate-box-guide" },
+      { label: "Pantry Guide", href: "/journal/pantry-guide" },
+      { label: "Dates & Honey Guide", href: "/journal/dates-honey-guide" },
+    ],
+  },
+  {
+    heading: "Gifting & Living",
+    headingHref: "/journal",
+    items: [
+      { label: "Gift Presentation Guide", href: "/journal/gift-presentation-guide" },
+      { label: "Book Gifting Guide", href: "/journal/book-gifting-guide" },
+      { label: "Customer Stories", href: "/journal/customer-stories" },
+      { label: "Home Décor & Styling", href: "/journal/home-decor-styling" },
+      { label: "Gifting Guides", href: "/journal?category=Gifting%20Guides" },
+    ],
+  },
+  {
+    heading: "Art, Meaning & Editions",
+    headingHref: "/journal",
+    items: [
+      { label: "Art & Meaning", href: "/journal/art-and-meaning" },
+      {
+        label: "Islamic Calligraphy — Meaning & Stories",
+        href: "/journal/islamic-calligraphy-meaning-stories",
+      },
+      { label: "The ShobDeal Catalogue", href: "/journal/shobdeal-catalogue" },
+      { label: "All Articles", href: "/journal", isEmphasis: true },
+    ],
+  },
+];
+
+/** Section 6: Corporate Mega Menu (7 Categories — separate from Shop) */
+export const CORPORATE_MENU_COLUMNS: MegaMenuColumn[] = [
+  {
+    heading: "Executive & Branded",
+    headingHref: "/corporate",
+    items: [
+      { label: "Executive Leather Sets", href: "/products/executive-brand-gift-hamper" },
+      { label: "Branded Drinkware", href: "/corporate#enquiry-form" },
+      { label: "Bulk Gift Hampers", href: "/corporate#collection" },
+      { label: "Branded Wall Frames", href: "/shop?category=wall-art-frames" },
+    ],
+  },
+  {
+    heading: "Occasions & Bespoke",
+    headingHref: "/corporate",
+    items: [
+      { label: "Client Appreciation Gifts", href: "/corporate#occasions" },
+      { label: "Seasonal Corporate Gifting", href: "/corporate#occasions" },
+      { label: "Custom Gift Collections", href: "/corporate#enquiry-form" },
+      { label: "Corporate Gifting Studio", href: "/corporate", isEmphasis: true },
+    ],
+  },
+];
+
+/** Section 4.3: Gifting Occasions under Festive & Occasion Gifting */
+export interface GiftingOccasion {
+  slug: string;
+  name: string;
+  seasonNote: string;
+  description: string;
+  imageUrl: string;
+  href: string;
+}
+
+export const GIFTING_OCCASIONS: GiftingOccasion[] = [
+  {
+    slug: "ramadan",
+    name: "Ramadan",
+    seasonNote: "Spiritual Reflection & Hospitality",
+    description:
+      "Sacred calligraphy frames, pantry selections, and calm prayer-corner editions prepared for the blessed month.",
+    imageUrl: "/images/shobdeal/4-qul-collection.jpg",
+    href: "/shop?category=islamic-calligraphy",
+  },
+  {
+    slug: "eid",
+    name: "Eid",
+    seasonNote: "Celebratory Hampers & Keepsakes",
+    description:
+      "Satin-ribboned gift hampers, monogrammed leather journals, and wall frames crafted for family visits and Eid mornings.",
+    imageUrl: "/images/curated/corporate-hamper.jpg",
+    href: "/shop?category=gift-hampers",
+  },
+  {
+    slug: "international-womens-day",
+    name: "International Women's Day",
+    seasonNote: "Appreciation & Recognition",
+    description:
+      "Thoughtful desk journals, art frames, and personalized appreciation hampers for teams and leaders.",
+    imageUrl: "/images/shobdeal/corporate-gift-diary.jpg",
+    href: "/corporate",
+  },
+  {
+    slug: "mothers-day",
+    name: "Mother's Day",
+    seasonNote: "Warmth & Gratitude",
+    description:
+      "Custom memory frames and botanical gallery editions sealed behind protective glass.",
+    imageUrl: "/images/shobdeal/custom-memory-frame.jpg",
+    href: "/products/memory-keepsake-gift-frame",
+  },
+  {
+    slug: "fathers-day",
+    name: "Father's Day",
+    seasonNote: "Timeless Desk & Study Pieces",
+    description:
+      "Walnut wood frames, monogrammed hardbound diaries, and refined study decor.",
+    imageUrl: "/images/curated/islamic-calligraphy.jpg",
+    href: "/products/custom-leather-journal-gift-set",
+  },
+  {
+    slug: "valentines-day",
+    name: "Valentine's Day",
+    seasonNote: "Meaningful Moments",
+    description:
+      "Curated chocolate boxes, ribboned keepsake boxes, and custom framed memories.",
+    imageUrl: "/images/curated/stories-of-soul.jpg",
+    href: "/build-your-own",
+  },
+  {
+    slug: "new-year",
+    name: "New Year",
+    seasonNote: "Fresh Chapters & Planning",
+    description:
+      "Monogrammed journals, executive boxes, and living room wall refreshes to welcome the year ahead.",
+    imageUrl: "/images/shobdeal/gallery-trio.jpg",
+    href: "/shop?category=gallery-sets",
+  },
+  {
+    slug: "pohela-boishakh",
+    name: "Pohela Boishakh",
+    seasonNote: "Heritage & Cultural Celebration",
+    description:
+      "Warm terracotta tones, cultural art prints, and festive hampers celebrating Bengali New Year.",
+    imageUrl: "/images/shobdeal/cover-gallery.jpg",
+    href: "/shop?category=wall-art-frames",
+  },
+  {
+    slug: "other-special-days",
+    name: "Other Special Days & Celebrations",
+    seasonNote: "Weddings, Housewarmings & Milestones",
+    description:
+      "Nikahnama heirlooms, housewarming gallery sets, and custom curated gift boxes.",
+    imageUrl: "/images/curated/nikahnama-frame.jpg",
+    href: "/build-your-own",
   },
 ];

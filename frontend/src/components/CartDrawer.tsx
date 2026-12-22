@@ -41,14 +41,14 @@ export function CartDrawer() {
             animate={{ x: 0 }}
             exit={{ x: "100%" }}
             transition={{ type: "spring", damping: 30, stiffness: 300 }}
-            className="relative z-10 flex h-full w-full max-w-md flex-col bg-white shadow-2xl"
+            className="relative z-10 flex h-full w-full max-w-md flex-col bg-[#F2EEE6] shadow-2xl"
           >
             {/* Header */}
-            <div className="flex items-center justify-between border-b border-[#e6e4df] px-6 py-5">
+            <div className="flex items-center justify-between border-b border-[#242321]/15 px-6 py-5">
               <div className="flex items-center gap-2.5">
-                <ShoppingBag className="h-4 w-4 text-[#173530]" />
-                <h2 className="text-xs font-semibold uppercase tracking-[0.2em] text-[#0a0a0a]">
-                  Your ShobDeal Bag ({cart.reduce((a, b) => a + b.quantity, 0)})
+                <ShoppingBag className="h-4 w-4 text-[#29453F]" />
+                <h2 className="text-xs font-semibold uppercase tracking-[0.2em] text-[#242321]">
+                  Shopping Bag ({cart.reduce((a, b) => a + b.quantity, 0)})
                 </h2>
               </div>
               <button
@@ -78,9 +78,9 @@ export function CartDrawer() {
                   <Link
                     href="/shop"
                     onClick={() => setBagOpen(false)}
-                    className="mt-6 bg-[#173530] text-white px-7 py-3 text-[11px] font-semibold uppercase tracking-[0.18em] hover:bg-[#102723] transition-colors"
+                    className="mt-6 bg-[#29453F] text-[#F2EEE6] px-7 py-3 text-[11px] font-semibold uppercase tracking-[0.18em] hover:bg-[#1e3530] transition-colors"
                   >
-                    Explore Editions
+                    Explore Shop
                   </Link>
                 </div>
               ) : (
@@ -210,7 +210,7 @@ export function CartDrawer() {
                 <Link
                   href="/checkout"
                   onClick={() => setBagOpen(false)}
-                  className="block w-full bg-[#173530] hover:bg-[#102723] text-white text-center py-3.5 text-xs font-semibold uppercase tracking-[0.2em] transition-colors"
+                  className="block w-full bg-[#29453F] hover:bg-[#1e3530] text-[#F2EEE6] text-center py-3.5 text-xs font-semibold uppercase tracking-[0.2em] transition-colors"
                 >
                   Proceed to Checkout
                 </Link>

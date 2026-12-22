@@ -2,16 +2,15 @@
 
 :root {
   --font-jakarta: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
-  --font-cormorant: "Cormorant Garamond", Georgia, serif;
-  --bg-canvas: #ffffff;
-  --bg-editorial: #f6f5f2;
-  --bg-cream: #f5f0e8;
-  --ink-primary: #0a0a0a;
-  --ink-muted: #5c5c58;
-  --brand-forest: #173530;
-  --brand-forest-hover: #102723;
-  --brand-walnut: #b8845e;
-  --border-hairline: #e6e4df;
+  --font-cormorant: "Cardo", Georgia, serif;
+  --bg-canvas: #f2eee6;
+  --bg-surface: #eae4d8;
+  --ink-primary: #242321;
+  --ink-muted: #57544f;
+  --brand-teal: #29453f;
+  --brand-teal-hover: #1e3530;
+  --brand-oxblood: #643940;
+  --border-hairline: rgba(36, 35, 33, 0.14);
 }
 
 @theme inline {
@@ -31,17 +30,17 @@ body {
   -moz-osx-font-smoothing: grayscale;
 }
 
-/* Custom subtle scrollbar */
+/* Subtle architectural scrollbar */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
 }
 ::-webkit-scrollbar-track {
-  background: transparent;
+  background: #f2eee6;
 }
 ::-webkit-scrollbar-thumb {
-  background: #d4d1ca;
+  background: rgba(36, 35, 33, 0.25);
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #173530;
+  background: #29453f;
 }

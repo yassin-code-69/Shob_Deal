@@ -3,7 +3,7 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import { motion } from "framer-motion";
-import { Plus, Sparkles } from "lucide-react";
+import { Heart, Plus } from "lucide-react";
 import { formatBDT } from "@/lib/api";
 import { useStore } from "@/context/StoreContext";
 import type { Product } from "@/types";
@@ -15,20 +15,20 @@ interface ProductCardProps {
 
 const finishSwatchMap: Record<string, string> = {
   "Natural Wood": "#C9A57B",
-  Black: "#141414",
-  White: "#F4F3EF",
+  Black: "#242321",
+  White: "#F2EEE6",
   Walnut: "#5C3D28",
-  "Forest Teal Box": "#173530",
-  "Matte Black Box": "#141414",
-  "Forest Teal & Black": "#173530",
+  "Forest Teal Box": "#29453F",
+  "Matte Black Box": "#242321",
+  "Forest Teal & Black": "#29453F",
   "Warm Espresso & Kraft": "#7A5438",
   "Natural Wood & Walnut Mix": "#8D6242",
-  "All Matte Black": "#141414",
+  "All Matte Black": "#242321",
   "All Natural Oak": "#C9A57B",
 };
 
 export function ProductCard({ product, index = 0 }: ProductCardProps) {
-  const { addToCart } = useStore();
+  const { addToCart, toggleWishlist, isInWishlist } = useStore();
   const [hovered, setHovered] = useState(false);
 
   const primaryImg =
@@ -43,6 +43,7 @@ export function ProductCard({ product, index = 0 }: ProductCardProps) {
           100
       )
     : 0;
+  const saved = isInWishlist(product.id);
 
   const handleQuickAdd = (e: React.MouseEvent) => {
     e.preventDefault();
@@ -60,19 +61,25 @@ export function ProductCard({ product, index = 0 }: ProductCardProps) {
     });
   };
 
+  const handleWishlist = (e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    toggleWishlist(product);
+  };
+
   return (
     <motion.article
-      initial={{ opacity: 0, y: 18 }}
+      initial={{ opacity: 0, y: 14 }}
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true, margin: "-40px" }}
-      transition={{ duration: 0.45, delay: Math.min(index * 0.05, 0.25) }}
+      transition={{ duration: 0.4, delay: Math.min(index * 0.04, 0.2) }}
       className="group flex flex-col"
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
     >
       <Link
         href={`/products/${product.slug}`}
-        className="relative block aspect-[4/5] w-full overflow-hidden bg-[#f6f5f2] border border-[#eceae4]"
+        className="relative block aspect-[4/5] w-full overflow-hidden bg-[#EAE4D8] border border-[#242321]/10"
       >
         <img
           src={primaryImg}
@@ -93,23 +100,29 @@ export function ProductCard({ product, index = 0 }: ProductCardProps) {
           />
         )}
 
-        {/* Top badges */}
-        <div className="absolute top-3 left-3 right-3 flex items-start justify-between pointer-events-none">
-          {product.isCustomizable ? (
-            <span className="inline-flex items-center gap-1 bg-white/90 backdrop-blur-sm px-2 py-1 text-[10px] font-medium uppercase tracking-[0.14em] text-[#173530]">
-              <Sparkles className="h-2.5 w-2.5" />
-              Customizable
-            </span>
-          ) : (
-            <span />
-          )}
+        {/* Top row: Wishlist heart (left) + Badge (right) */}
+        <div className="absolute top-3 left-3 right-3 flex items-start justify-between">
+          <button
+            type="button"
+            onClick={handleWishlist}
+            aria-label={
+              saved ? "Remove from wishlist" : `Save ${product.title} to wishlist`
+            }
+            className={`h-8 w-8 rounded-full flex items-center justify-center transition-colors cursor-pointer ${
+              saved
+                ? "bg-[#643940] text-[#F2EEE6]"
+                : "bg-[#F2EEE6]/90 text-[#242321] hover:bg-[#29453F] hover:text-[#F2EEE6]"
+            }`}
+          >
+            <Heart className={`h-3.5 w-3.5 ${saved ? "fill-current" : ""}`} />
+          </button>
 
           {(product.badge || hasDiscount) && (
             <span
               className={`px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.14em] ${
                 product.badge === "Sale" || hasDiscount
-                  ? "bg-[#0a0a0a] text-white"
-                  : "bg-[#173530] text-white"
+                  ? "bg-[#643940] text-[#F2EEE6]"
+                  : "bg-[#29453F] text-[#F2EEE6]"
               }`}
             >
               {product.badge || `-${discountPct}%`}
@@ -117,48 +130,48 @@ export function ProductCard({ product, index = 0 }: ProductCardProps) {
           )}
         </div>
 
-        {/* ILYN-inspired subtle bottom-left quick add */}
+        {/* Quick Add */}
         <button
           type="button"
           onClick={handleQuickAdd}
           aria-label={`Quick add ${product.title} to bag`}
-          className="absolute bottom-3 left-3 inline-flex items-center gap-1.5 bg-white/95 hover:bg-[#173530] text-[#0a0a0a] hover:text-white px-3 py-2 text-[11px] font-medium uppercase tracking-[0.12em] shadow-sm transition-all duration-300 md:opacity-0 md:translate-y-2 md:group-hover:opacity-100 md:group-hover:translate-y-0 cursor-pointer"
+          className="absolute bottom-3 left-3 inline-flex items-center gap-1.5 bg-[#F2EEE6]/95 hover:bg-[#29453F] text-[#242321] hover:text-[#F2EEE6] px-3 py-2 text-[11px] font-medium uppercase tracking-[0.12em] transition-all duration-300 md:opacity-0 md:translate-y-2 md:group-hover:opacity-100 md:group-hover:translate-y-0 cursor-pointer"
         >
           <Plus className="h-3.5 w-3.5" />
-          <span>Quick Add</span>
+          <span>Add to Bag</span>
         </button>
       </Link>
 
       {/* Metadata */}
-      <div className="pt-3.5 flex flex-col gap-1.5">
+      <div className="pt-3.5 flex flex-col gap-1">
         <div className="flex items-start justify-between gap-2">
           <Link
             href={`/products/${product.slug}`}
-            className="text-[14px] font-medium text-[#0a0a0a] leading-snug hover:text-[#173530] transition-colors line-clamp-1"
+            className="text-[14px] font-medium text-[#242321] leading-snug hover:text-[#29453F] transition-colors line-clamp-1"
           >
             {product.title}
           </Link>
-          <span className="text-[10px] tracking-[0.08em] text-[#8b8982] uppercase shrink-0 pt-0.5">
+          <span className="text-[10px] tracking-[0.08em] text-[#57544f] uppercase shrink-0 pt-0.5">
             {product.sku}
           </span>
         </div>
 
-        <p className="text-[12px] text-[#6d6b66] line-clamp-1">
+        <p className="text-[12px] text-[#57544f] line-clamp-1">
           {product.subtitle}
         </p>
 
-        {/* Finishes & Pricing row */}
+        {/* Finishes & BDT Pricing */}
         <div className="flex items-center justify-between pt-1">
           <div className="flex items-baseline gap-2">
-            <span className="text-[14px] font-semibold text-[#0a0a0a]">
+            <span className="text-[14px] font-semibold text-[#242321]">
               {formatBDT(product.basePrice)}
             </span>
             {hasDiscount && (
               <>
-                <span className="text-[12px] text-[#9b9890] line-through">
+                <span className="text-[12px] text-[#57544f]/75 line-through">
                   {formatBDT(product.compareAtPrice)}
                 </span>
-                <span className="text-[10px] font-semibold text-[#b91c1c]">
+                <span className="text-[10px] font-semibold text-[#643940]">
                   -{discountPct}%
                 </span>
               </>
@@ -173,7 +186,7 @@ export function ProductCard({ product, index = 0 }: ProductCardProps) {
               {product.finishes.slice(0, 4).map((finish) => (
                 <span
                   key={finish}
-                  className="h-3 w-3 rounded-full border border-black/15"
+                  className="h-3 w-3 rounded-full border border-[#242321]/20"
                   style={{
                     backgroundColor: finishSwatchMap[finish] || "#8D6242",
                   }}

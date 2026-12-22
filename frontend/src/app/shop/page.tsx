@@ -1,34 +1,55 @@
 "use client";
 
 import React, { Suspense, useEffect, useState } from "react";
-import { useSearchParams, useRouter } from "next/navigation";
+import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
 import { Search, SlidersHorizontal } from "lucide-react";
 import { api } from "@/lib/api";
-import {
-  HEADER_FILTER_TABS,
-  filterProductsByHeaderTab,
-} from "@/data/navigation";
+import { SHOP_SEGMENTS } from "@/data/navigation";
 import { ProductCard } from "@/components/ProductCard";
 import type { Category, Product } from "@/types";
+
+const SEGMENT_TO_CATEGORY_SLUGS: Record<string, string[]> = {
+  "new-in": [],
+  "home-decor": [
+    "islamic-calligraphy",
+    "wall-art-frames",
+    "nikahnama-memory",
+    "gallery-sets",
+  ],
+  "gift-hampers": ["gift-hampers", "nikahnama-memory"],
+  "wooden-engraved": ["gift-hampers"],
+  chocolates: [],
+  pantry: [],
+  books: [],
+  sale: [],
+};
 
 function ShopContent() {
   const searchParams = useSearchParams();
   const router = useRouter();
 
   const initialCat = searchParams.get("category") || "all";
+  const initialSeg = searchParams.get("segment") || "";
   const initialSearch = searchParams.get("search") || "";
+  const initialSale = searchParams.get("sale") === "true";
+  const initialSort = searchParams.get("sort") || "featured";
 
   const [categories, setCategories] = useState<Category[]>([]);
   const [products, setProducts] = useState<Product[]>([]);
+  const [selectedSeg, setSelectedSeg] = useState(initialSeg);
   const [selectedCat, setSelectedCat] = useState(initialCat);
   const [searchTerm, setSearchTerm] = useState(initialSearch);
-  const [sortBy, setSortBy] = useState("featured");
-  const [onlySale, setOnlySale] = useState(false);
+  const [sortBy, setSortBy] = useState(initialSort);
+  const [onlySale, setOnlySale] = useState(initialSale);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     setSelectedCat(searchParams.get("category") || "all");
+    setSelectedSeg(searchParams.get("segment") || "");
     setSearchTerm(searchParams.get("search") || "");
+    setOnlySale(searchParams.get("sale") === "true");
+    setSortBy(searchParams.get("sort") || "featured");
   }, [searchParams]);
 
   useEffect(() => {
@@ -37,96 +58,124 @@ function ShopContent() {
 
   useEffect(() => {
     setLoading(true);
-    const isHeaderTab = HEADER_FILTER_TABS.some((t) => t.id === selectedCat);
     api
       .getProducts({
-        category: isHeaderTab ? "all" : selectedCat,
+        category: selectedCat !== "all" ? selectedCat : undefined,
         search: searchTerm,
         sale: onlySale,
         sort: sortBy,
       })
-      .then((res) =>
-        setProducts(
-          isHeaderTab ? filterProductsByHeaderTab(res, selectedCat) : res
-        )
-      )
+      .then((res) => {
+        if (selectedSeg && selectedCat === "all") {
+          const allowed = SEGMENT_TO_CATEGORY_SLUGS[selectedSeg];
+          if (selectedSeg === "new-in") {
+            setProducts(res);
+          } else if (allowed && allowed.length > 0) {
+            setProducts(res.filter((p) => allowed.includes(p.categorySlug)));
+          } else if (allowed && allowed.length === 0) {
+            setProducts([]);
+          } else {
+            setProducts(res);
+          }
+        } else {
+          setProducts(res);
+        }
+      })
       .catch(() => setProducts([]))
       .finally(() => setLoading(false));
-  }, [selectedCat, searchTerm, sortBy, onlySale]);
+  }, [selectedCat, selectedSeg, searchTerm, sortBy, onlySale]);
 
-  const handleCatChange = (slug: string) => {
-    setSelectedCat(slug);
+  const activeSegment = SHOP_SEGMENTS.find((s) => s.id === selectedSeg);
+  const pageTitle =
+    activeSegment?.label ||
+    (onlySale
+      ? "Seasonal Sale"
+      : selectedCat === "all"
+      ? "All Collections"
+      : categories.find((c) => c.slug === selectedCat)?.name || "Collection");
+
+  const handleSegmentSelect = (segId: string) => {
+    setSelectedSeg(segId);
+    setSelectedCat("all");
+    if (segId === "build-your-own") {
+      router.push("/build-your-own");
+      return;
+    }
     const params = new URLSearchParams();
-    if (slug !== "all") params.set("category", slug);
-    if (searchTerm) params.set("search", searchTerm);
-    const qs = params.toString();
-    router.replace(qs ? `/shop?${qs}` : "/shop", { scroll: false });
+    if (segId) params.set("segment", segId);
+    if (segId === "sale") {
+      setOnlySale(true);
+      params.set("sale", "true");
+    } else {
+      setOnlySale(false);
+    }
+    router.replace(params.toString() ? `/shop?${params.toString()}` : "/shop", {
+      scroll: false,
+    });
   };
 
   return (
-    <div className="mx-auto max-w-[1440px] px-4 sm:px-8 py-10">
+    <div className="mx-auto max-w-[1440px] px-4 sm:px-8 py-12 text-[#242321]">
       {/* Header */}
-      <div className="border-b border-[#e6e4df] pb-8 mb-8">
-        <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-[#173530]">
-          ShobDeal Catalog
+      <div className="border-b border-[#242321]/14 pb-8 mb-8">
+        <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#29453F]">
+          ShobDeal Catalogue
         </p>
         <div className="mt-2 flex flex-col md:flex-row md:items-end justify-between gap-4">
-          <h1 className="font-serif text-4xl sm:text-5xl text-[#0a0a0a]">
-            {selectedCat === "all"
-              ? "All Curated Editions"
-              : HEADER_FILTER_TABS.find((t) => t.id === selectedCat)?.label ||
-                categories.find((c) => c.slug === selectedCat)?.name ||
-                "Collection"}
+          <h1 className="font-serif text-4xl sm:text-5xl text-[#242321]">
+            {pageTitle}
           </h1>
-          <p className="text-xs text-[#6d6b66] max-w-md">
-            Handcrafted wooden frames with protective glass, Islamic
-            calligraphy, and bespoke gift boxes—made in Dhaka and delivered
-            across Bangladesh.
+          <p className="text-xs text-[#57544f] max-w-md leading-relaxed">
+            {activeSegment?.tagline ||
+              "Handcrafted wooden glass frames, Islamic calligraphy, and curated gift hampers made in Dhaka."}
           </p>
         </div>
       </div>
 
-      {/* Controls Bar */}
+      {/* Controls */}
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-8">
-        {/* Category Pills */}
+        {/* Segment Filter Pills (Matches Final 8 Shop Segments) */}
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
-            onClick={() => handleCatChange("all")}
+            onClick={() => handleSegmentSelect("")}
             className={`px-4 py-2 text-[11px] font-semibold uppercase tracking-[0.14em] transition-colors cursor-pointer ${
-              selectedCat === "all"
-                ? "bg-[#173530] text-white"
-                : "bg-[#f6f5f2] text-[#0a0a0a] hover:bg-[#e6e4df]"
+              !selectedSeg && selectedCat === "all" && !onlySale
+                ? "bg-[#29453F] text-[#F2EEE6]"
+                : "bg-[#EAE4D8] text-[#242321] hover:bg-[#29453F]/15"
             }`}
           >
             All
           </button>
-          {HEADER_FILTER_TABS.map((tab) => (
-            <button
-              key={tab.id}
-              type="button"
-              onClick={() => handleCatChange(tab.id)}
-              className={`px-4 py-2 text-[11px] font-semibold uppercase tracking-[0.14em] transition-colors cursor-pointer ${
-                selectedCat === tab.id
-                  ? "bg-[#173530] text-white"
-                  : "bg-[#f6f5f2] text-[#0a0a0a] hover:bg-[#e6e4df]"
-              }`}
-            >
-              {tab.label}
-            </button>
-          ))}
+          {SHOP_SEGMENTS.map((seg) => {
+            const active = selectedSeg === seg.id;
+            return (
+              <button
+                key={seg.id}
+                type="button"
+                onClick={() => handleSegmentSelect(seg.id)}
+                className={`px-4 py-2 text-[11px] font-semibold uppercase tracking-[0.14em] transition-colors cursor-pointer ${
+                  active
+                    ? "bg-[#29453F] text-[#F2EEE6]"
+                    : "bg-[#EAE4D8] text-[#242321] hover:bg-[#29453F]/15"
+                }`}
+              >
+                {seg.label}
+              </button>
+            );
+          })}
         </div>
 
         {/* Search, Sale Toggle & Sort */}
         <div className="flex flex-wrap items-center gap-3">
           <div className="relative flex-1 sm:flex-initial">
-            <Search className="h-4 w-4 text-[#7c7972] absolute left-3 top-1/2 -translate-y-1/2" />
+            <Search className="h-4 w-4 text-[#57544f] absolute left-3 top-1/2 -translate-y-1/2" />
             <input
               type="text"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              placeholder="Search editions..."
-              className="w-full sm:w-56 border border-[#dcdad4] bg-white pl-9 pr-3 py-2 text-xs text-[#0a0a0a] focus:border-[#173530] focus:outline-none"
+              placeholder="Search catalogue..."
+              className="w-full sm:w-56 border border-[#242321]/20 bg-white pl-9 pr-3 py-2 text-xs text-[#242321] focus:border-[#29453F] focus:outline-none"
             />
           </div>
 
@@ -135,18 +184,18 @@ function ShopContent() {
             onClick={() => setOnlySale(!onlySale)}
             className={`inline-flex items-center gap-1.5 border px-3.5 py-2 text-[11px] font-semibold uppercase tracking-[0.14em] cursor-pointer transition-colors ${
               onlySale
-                ? "border-[#0a0a0a] bg-[#0a0a0a] text-white"
-                : "border-[#dcdad4] bg-white text-[#0a0a0a] hover:border-[#0a0a0a]"
+                ? "border-[#643940] bg-[#643940] text-[#F2EEE6]"
+                : "border-[#242321]/20 bg-white text-[#242321] hover:border-[#242321]"
             }`}
           >
             <SlidersHorizontal className="h-3.5 w-3.5" />
-            On Sale
+            Sale
           </button>
 
           <select
             value={sortBy}
             onChange={(e) => setSortBy(e.target.value)}
-            className="border border-[#dcdad4] bg-white px-3 py-2 text-xs text-[#0a0a0a] focus:border-[#173530] focus:outline-none"
+            className="border border-[#242321]/20 bg-white px-3 py-2 text-xs text-[#242321] focus:border-[#29453F] focus:outline-none"
           >
             <option value="featured">Sort: Featured</option>
             <option value="newest">Sort: Newest</option>
@@ -161,32 +210,44 @@ function ShopContent() {
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-6">
           {[1, 2, 3, 4, 5, 6, 7, 8].map((n) => (
             <div key={n} className="space-y-3">
-              <div className="aspect-[4/5] bg-[#f3f1ec] animate-pulse" />
-              <div className="h-4 w-3/4 bg-[#f3f1ec] animate-pulse" />
-              <div className="h-3 w-1/2 bg-[#f3f1ec] animate-pulse" />
+              <div className="aspect-[4/5] bg-[#EAE4D8] animate-pulse" />
+              <div className="h-4 w-3/4 bg-[#EAE4D8] animate-pulse" />
+              <div className="h-3 w-1/2 bg-[#EAE4D8] animate-pulse" />
             </div>
           ))}
         </div>
       ) : products.length === 0 ? (
-        <div className="border border-[#e6e4df] bg-[#faf9f7] py-20 text-center">
-          <p className="font-serif text-2xl text-[#0a0a0a]">
-            No matching pieces found
+        <div className="border border-[#242321]/14 bg-[#EAE4D8]/60 py-16 px-6 text-center max-w-2xl mx-auto">
+          <p className="text-[11px] uppercase tracking-[0.2em] text-[#643940] font-semibold">
+            {pageTitle}
           </p>
-          <p className="mt-2 text-xs text-[#6d6b66]">
-            Try clearing your filters or request a custom dimension via our
-            studio.
+          <h2 className="font-serif text-3xl text-[#242321] mt-2">
+            No Published Editions in This Collection Yet
+          </h2>
+          <p className="mt-3 text-xs sm:text-sm text-[#57544f] leading-relaxed">
+            Our {pageTitle} line is being prepared with our Dhaka makers. You
+            can customize a bespoke box via Build Your Own or submit a corporate
+            request in the meantime.
           </p>
-          <button
-            type="button"
-            onClick={() => {
-              setSearchTerm("");
-              setOnlySale(false);
-              handleCatChange("all");
-            }}
-            className="mt-5 bg-[#173530] text-white px-6 py-2.5 text-xs font-semibold uppercase tracking-[0.16em] cursor-pointer"
-          >
-            Reset Filters
-          </button>
+          <div className="mt-6 flex flex-wrap justify-center gap-3">
+            <Link
+              href="/build-your-own"
+              className="bg-[#29453F] text-[#F2EEE6] px-6 py-3 text-xs font-semibold uppercase tracking-[0.16em]"
+            >
+              Build Your Own Box
+            </Link>
+            <button
+              type="button"
+              onClick={() => {
+                setSearchTerm("");
+                setOnlySale(false);
+                handleSegmentSelect("");
+              }}
+              className="border border-[#242321]/30 text-[#242321] px-6 py-3 text-xs font-semibold uppercase tracking-[0.16em] cursor-pointer"
+            >
+              View All Active Products
+            </button>
+          </div>
         </div>
       ) : (
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-x-4 gap-y-10 sm:gap-x-6">
@@ -203,8 +264,8 @@ export default function ShopPage() {
   return (
     <Suspense
       fallback={
-        <div className="mx-auto max-w-[1440px] px-8 py-20 text-xs text-[#6d6b66]">
-          Loading catalog...
+        <div className="mx-auto max-w-[1440px] px-8 py-20 text-xs text-[#57544f]">
+          Loading catalogue...
         </div>
       }
     >

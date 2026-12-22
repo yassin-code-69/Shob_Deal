@@ -3,9 +3,9 @@ import "./globals.css";
 import { AppShell } from "@/components/AppShell";
 
 export const metadata: Metadata = {
-  title: "ShobDeal | Curated Wall Frames, Islamic Calligraphy & Bespoke Gifting",
+  title: "ShobDeal | Curated Home Décor, Bespoke Gift Hampers & Corporate Gifting",
   description:
-    "Architectural wooden glass wall frames, sacred Islamic calligraphy, heirloom Nikahnamas, and personalized corporate gift boxes crafted in Dhaka, Bangladesh.",
+    "Contemporary wooden glass wall frames, sacred Islamic calligraphy, artisanal gift hampers, and corporate gifting from ShobDeal Dhaka.",
 };
 
 export default function RootLayout({
@@ -23,11 +23,11 @@ export default function RootLayout({
           crossOrigin="anonymous"
         />
         <link
-          href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500&family=Plus+Jakarta+Sans:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400&display=swap"
+          href="https://fonts.googleapis.com/css2?family=Cardo:ital,wght@0,400;0,700;1,400&family=Plus+Jakarta+Sans:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&display=swap"
           rel="stylesheet"
         />
       </head>
-      <body className="min-h-screen bg-white text-[#0a0a0a] antialiased">
+      <body className="min-h-screen bg-[#F2EEE6] text-[#242321] antialiased">
         <AppShell>{children}</AppShell>
       </body>
     </html>
