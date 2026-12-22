@@ -144,13 +144,14 @@ export default function HomePage() {
   return (
     <div className="bg-[#F2EEE6] text-[#242321]">
       {/* 01. HERO BANNER — Full-bleed Soho Home editorial campaign */}
-      <section className="relative w-full min-h-[76vh] sm:min-h-[82vh] flex items-end overflow-hidden bg-[#242321]">
+      <section className="relative w-full min-h-[82vh] sm:min-h-[88vh] flex items-end overflow-hidden bg-[#242321]">
         <img
           src="/images/shobdeal/cover-gallery.jpg"
           alt="ShobDeal Curated Living Room Gallery"
           className="absolute inset-0 h-full w-full object-cover object-center"
         />
-        <div className="absolute inset-0 bg-gradient-to-t from-[#242321]/85 via-[#242321]/25 to-transparent" />
+        <div className="absolute inset-x-0 top-0 h-32 bg-gradient-to-b from-[#242321]/70 via-[#242321]/30 to-transparent pointer-events-none" />
+        <div className="absolute inset-0 bg-gradient-to-t from-[#242321]/85 via-[#242321]/25 to-transparent pointer-events-none" />
 
         <div className="relative z-10 mx-auto max-w-2xl px-6 pb-14 sm:pb-20 text-center text-[#F2EEE6]">
           <span className="inline-block bg-[#643940] px-3.5 py-1 text-[10px] font-semibold uppercase tracking-[0.2em] text-[#F2EEE6] mb-4">

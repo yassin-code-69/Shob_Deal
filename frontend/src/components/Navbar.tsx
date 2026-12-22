@@ -23,7 +23,12 @@ export function Navbar() {
 
   const [activeMenu, setActiveMenu] = useState<TopNavMenu>(null);
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
+  const [hovered, setHovered] = useState(false);
   const closeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const isHome = pathname === "/";
+  const isTransparent = isHome && !scrolled && !activeMenu && !hovered;
 
   const clearTimer = () => {
     if (closeTimerRef.current) {
@@ -54,6 +59,13 @@ export function Navbar() {
   }, [pathname]);
 
   useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 24);
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+
+  useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") closeImmediately();
     };
@@ -68,8 +80,18 @@ export function Navbar() {
   return (
     <>
       <header
-        onMouseLeave={scheduleClose}
-        className="sticky top-0 z-40 w-full bg-[#F2EEE6] border-b border-[#242321]/14"
+        onMouseEnter={() => setHovered(true)}
+        onMouseLeave={() => {
+          setHovered(false);
+          scheduleClose();
+        }}
+        className={`sticky top-0 z-40 w-full transition-colors duration-300 ${
+          isHome ? "-mb-[68px]" : ""
+        } ${
+          isTransparent
+            ? "bg-transparent border-b border-transparent"
+            : "bg-[#F2EEE6] border-b border-[#242321]/14"
+        }`}
       >
         {/* Utility Bar (Soho Home style) */}
         <div className="bg-[#242321] text-[#F2EEE6] text-[11px] font-light tracking-[0.04em]">
@@ -115,7 +137,9 @@ export function Navbar() {
             <button
               type="button"
               onClick={() => setMobileOpen(true)}
-              className="lg:hidden p-2 -ml-2 text-[#242321] cursor-pointer"
+              className={`lg:hidden p-2 -ml-2 transition-colors cursor-pointer ${
+                isTransparent ? "text-[#F2EEE6]" : "text-[#242321]"
+              }`}
               aria-label="Open menu"
             >
               <Menu className="h-5 w-5" />
@@ -148,7 +172,11 @@ export function Navbar() {
                       onClick={closeImmediately}
                       className={`py-5 text-[13px] tracking-[0.03em] whitespace-nowrap transition-colors ${
                         isActive
-                          ? "font-semibold text-[#29453F] underline underline-offset-8"
+                          ? isTransparent
+                            ? "font-semibold text-white underline underline-offset-8"
+                            : "font-semibold text-[#29453F] underline underline-offset-8"
+                          : isTransparent
+                          ? "font-normal text-[#F2EEE6] hover:text-white"
                           : "font-normal text-[#242321] hover:text-[#29453F]"
                       }`}
                     >
@@ -168,19 +196,25 @@ export function Navbar() {
               className="inline-flex items-center"
               aria-label="ShobDeal Home"
             >
-              <BrandLogo variant="dark" size="md" />
+              <BrandLogo variant={isTransparent ? "light" : "dark"} size="md" />
             </Link>
           </div>
 
           {/* Right Navigation: Sign In · ShobDeal Club · Search · Wishlist · Shopping Bag */}
-          <div className="flex items-center justify-end gap-3 sm:gap-5 text-[13px] text-[#242321]">
+          <div
+            className={`flex items-center justify-end gap-3 sm:gap-5 text-[13px] transition-colors ${
+              isTransparent ? "text-[#F2EEE6]" : "text-[#242321]"
+            }`}
+          >
             <button
               type="button"
               onClick={() => {
                 closeImmediately();
                 setActiveModal("signin");
               }}
-              className="hidden lg:inline-block whitespace-nowrap hover:text-[#29453F] transition-colors cursor-pointer"
+              className={`hidden lg:inline-block whitespace-nowrap transition-colors cursor-pointer ${
+                isTransparent ? "hover:text-white" : "hover:text-[#29453F]"
+              }`}
             >
               {userAccount ? userAccount.name : "Sign In"}
             </button>
@@ -191,7 +225,9 @@ export function Navbar() {
                 closeImmediately();
                 setActiveModal("register");
               }}
-              className="hidden xl:inline-block whitespace-nowrap hover:text-[#29453F] transition-colors cursor-pointer"
+              className={`hidden xl:inline-block whitespace-nowrap transition-colors cursor-pointer ${
+                isTransparent ? "hover:text-white" : "hover:text-[#29453F]"
+              }`}
             >
               ShobDeal Club
             </button>
@@ -202,7 +238,9 @@ export function Navbar() {
                 closeImmediately();
                 setSearchOpen(true);
               }}
-              className="inline-flex items-center gap-1.5 hover:text-[#29453F] transition-colors cursor-pointer"
+              className={`inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
+                isTransparent ? "hover:text-white" : "hover:text-[#29453F]"
+              }`}
               aria-label="Search"
             >
               <Search className="h-[17px] w-[17px]" strokeWidth={1.65} />
@@ -215,13 +253,19 @@ export function Navbar() {
                 closeImmediately();
                 setActiveModal("wishlist");
               }}
-              className="relative inline-flex items-center gap-1.5 hover:text-[#29453F] transition-colors cursor-pointer"
+              className={`relative inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
+                isTransparent ? "hover:text-white" : "hover:text-[#29453F]"
+              }`}
               aria-label={`Wishlist (${wishlist.length})`}
             >
               <Heart className="h-[17px] w-[17px]" strokeWidth={1.65} />
               <span className="hidden xl:inline">Wishlist</span>
               {wishlist.length > 0 && (
-                <span className="text-[10px] font-semibold text-[#643940]">
+                <span
+                  className={`text-[10px] font-semibold ${
+                    isTransparent ? "text-[#F2EEE6]" : "text-[#643940]"
+                  }`}
+                >
                   ({wishlist.length})
                 </span>
               )}
@@ -233,14 +277,22 @@ export function Navbar() {
                 closeImmediately();
                 setBagOpen(true);
               }}
-              className="relative inline-flex items-center gap-1.5 hover:text-[#29453F] transition-colors cursor-pointer"
+              className={`relative inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
+                isTransparent ? "hover:text-white" : "hover:text-[#29453F]"
+              }`}
               aria-label={`Shopping Bag (${cartCount})`}
             >
               <ShoppingBag className="h-[17px] w-[17px]" strokeWidth={1.65} />
               <span className="hidden sm:inline whitespace-nowrap">
                 Shopping Bag
               </span>
-              <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-[#29453F] px-1 text-[10px] font-semibold text-[#F2EEE6]">
+              <span
+                className={`inline-flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[10px] font-semibold transition-colors ${
+                  isTransparent
+                    ? "bg-[#F2EEE6] text-[#242321]"
+                    : "bg-[#29453F] text-[#F2EEE6]"
+                }`}
+              >
                 {cartCount}
               </span>
             </button>
