@@ -120,12 +120,13 @@ export default function HomePage() {
     const timer = setInterval(() => {
       const el = catTrackRef.current;
       if (!el) return;
-      const third = el.scrollWidth / 3;
-      if (el.scrollLeft >= third * 2 - 10) {
-        el.scrollTo({ left: el.scrollLeft - third, behavior: "auto" });
+      if (el.scrollWidth <= el.clientWidth + 4) return;
+      if (el.scrollLeft + el.clientWidth >= el.scrollWidth - 8) {
+        el.scrollTo({ left: 0, behavior: "smooth" });
+      } else {
+        el.scrollBy({ left: 280, behavior: "smooth" });
       }
-      el.scrollBy({ left: 201, behavior: "smooth" });
-    }, 2600);
+    }, 2800);
     return () => clearInterval(timer);
   }, [catPaused]);
 
@@ -190,7 +191,7 @@ export default function HomePage() {
           <div className="flex items-center gap-2">
             <button
               type="button"
-              onClick={() => scrollTrack(catTrackRef, "left", 201)}
+              onClick={() => scrollTrack(catTrackRef, "left", 280)}
               aria-label="Scroll categories left"
               className="h-8 w-8 border border-[#242321]/20 hover:border-[#29453F] flex items-center justify-center text-[#242321] cursor-pointer"
             >
@@ -198,7 +199,7 @@ export default function HomePage() {
             </button>
             <button
               type="button"
-              onClick={() => scrollTrack(catTrackRef, "right", 201)}
+              onClick={() => scrollTrack(catTrackRef, "right", 280)}
               aria-label="Scroll categories right"
               className="h-8 w-8 border border-[#242321]/20 hover:border-[#29453F] flex items-center justify-center text-[#242321] cursor-pointer"
             >
@@ -209,13 +210,13 @@ export default function HomePage() {
 
         <div
           ref={catTrackRef}
-          className="flex gap-4 overflow-x-auto pb-2 snap-x [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+          className="flex gap-5 overflow-x-auto pb-2 snap-x [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
         >
-          {[...CATEGORY_STRIP, ...CATEGORY_STRIP, ...CATEGORY_STRIP].map((cat, idx) => (
+          {CATEGORY_STRIP.map((cat) => (
             <Link
-              key={`${cat.label}-${idx}`}
+              key={cat.label}
               href={cat.href}
-              className="group shrink-0 w-[155px] sm:w-[185px] snap-start"
+              className="group shrink-0 w-[220px] sm:w-[260px] lg:flex-1 lg:min-w-[260px] snap-start"
             >
               <div className="aspect-square w-full overflow-hidden bg-[#EAE4D8]">
                 <img
@@ -224,7 +225,7 @@ export default function HomePage() {
                   className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
                 />
               </div>
-              <h3 className="mt-2.5 text-[14px] font-normal text-[#242321] group-hover:text-[#29453F] transition-colors">
+              <h3 className="mt-3 text-[15px] font-normal text-[#242321] group-hover:text-[#29453F] transition-colors">
                 {cat.label}
               </h3>
             </Link>
