@@ -120,9 +120,9 @@ export default function HomePage() {
     const timer = setInterval(() => {
       const el = catTrackRef.current;
       if (!el) return;
-      const half = el.scrollWidth / 2;
-      if (el.scrollLeft >= half - 10) {
-        el.scrollTo({ left: 0, behavior: "auto" });
+      const third = el.scrollWidth / 3;
+      if (el.scrollLeft >= third * 2 - 10) {
+        el.scrollTo({ left: el.scrollLeft - third, behavior: "auto" });
       }
       el.scrollBy({ left: 201, behavior: "smooth" });
     }, 2600);
@@ -187,7 +187,7 @@ export default function HomePage() {
         onMouseLeave={() => setCatPaused(false)}
         onTouchStart={() => setCatPaused(true)}
         onTouchEnd={() => setCatPaused(false)}
-        className="mx-auto max-w-[1440px] px-4 sm:px-8 pt-14 pb-8"
+        className="w-full px-4 sm:px-8 lg:px-10 pt-14 pb-8"
       >
         <div className="flex items-center justify-between mb-5">
           <h2 className="text-lg sm:text-xl font-normal tracking-tight text-[#242321]">
@@ -217,7 +217,7 @@ export default function HomePage() {
           ref={catTrackRef}
           className="flex gap-4 overflow-x-auto pb-2 snap-x [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
         >
-          {[...CATEGORY_STRIP, ...CATEGORY_STRIP].map((cat, idx) => (
+          {[...CATEGORY_STRIP, ...CATEGORY_STRIP, ...CATEGORY_STRIP].map((cat, idx) => (
             <Link
               key={`${cat.label}-${idx}`}
               href={cat.href}
@@ -239,8 +239,8 @@ export default function HomePage() {
       </section>
 
       {/* 03. SINGLE-CATEGORY SPOTLIGHT BANNER */}
-      <section className="mx-auto max-w-[1440px] px-4 sm:px-8 py-8">
-        <div className="relative w-full min-h-[420px] sm:min-h-[540px] overflow-hidden bg-[#29453F] flex items-end group">
+      <section className="w-full px-4 sm:px-8 lg:px-10 py-8">
+        <div className="relative w-full min-h-[420px] sm:min-h-[540px] lg:min-h-[600px] overflow-hidden bg-[#29453F] flex items-end group">
           <img
             src="/images/shobdeal/4-qul-collection.jpg"
             alt="4 Qul Sacred Calligraphy Collection"
@@ -268,7 +268,7 @@ export default function HomePage() {
       </section>
 
       {/* 04. PROMOTIONAL TILE GRID */}
-      <section className="mx-auto max-w-[1440px] px-4 sm:px-8 py-14">
+      <section className="w-full px-4 sm:px-8 lg:px-10 py-14">
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
           {PROMO_TILES.map((tile) => (
             <Link
@@ -300,7 +300,7 @@ export default function HomePage() {
       </section>
 
       {/* 05. SHOP THE SETUP — 5 BLOCKS (Soho Home staggered 2 + 3 gallery) */}
-      <section className="mx-auto max-w-[1440px] px-4 sm:px-8 py-14 border-t border-[#242321]/12">
+      <section className="w-full px-4 sm:px-8 lg:px-10 py-14 border-t border-[#242321]/12">
         <div className="mx-auto max-w-xl text-center mb-12">
           <p className="text-[11px] uppercase tracking-[0.2em] text-[#29453F] font-semibold">
             Curated Living
@@ -452,7 +452,7 @@ export default function HomePage() {
       </section>
 
       {/* 06. NEW ARRIVALS CAROUSEL */}
-      <section className="mx-auto max-w-[1440px] px-4 sm:px-8 py-14 border-t border-[#242321]/12">
+      <section className="w-full px-4 sm:px-8 lg:px-10 py-14 border-t border-[#242321]/12">
         <div className="flex items-center justify-between mb-6">
           <div>
             <h2 className="text-lg sm:text-xl font-normal text-[#242321]">
@@ -497,7 +497,7 @@ export default function HomePage() {
         ) : (
           <div
             ref={arrTrackRef}
-            className="flex gap-5 overflow-x-auto pb-4 snap-x"
+            className="flex gap-5 overflow-x-auto pb-4 snap-x [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
           >
             {products.map((product, idx) => (
               <div
@@ -512,7 +512,7 @@ export default function HomePage() {
       </section>
 
       {/* 07. EDITORIAL CTA BANNERS — 2 BLOCKS (Linking to The Journal) */}
-      <section className="mx-auto max-w-[1440px] px-4 sm:px-8 py-14 border-t border-[#242321]/12">
+      <section className="w-full px-4 sm:px-8 lg:px-10 py-14 border-t border-[#242321]/12">
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           <Link href="/journal/frame-buying-guide" className="group block">
             <div className="aspect-[4/3] w-full overflow-hidden bg-[#EAE4D8]">
@@ -555,7 +555,7 @@ export default function HomePage() {
       </section>
 
       {/* 08. SHOBDEAL CUSTOM PROMOTION — Build Your Own Experience */}
-      <section className="mx-auto max-w-[1440px] px-4 sm:px-8 pt-6 pb-8">
+      <section className="w-full px-4 sm:px-8 lg:px-10 pt-6 pb-8">
         <div className="grid grid-cols-1 lg:grid-cols-2 bg-[#EAE4D8] border border-[#242321]/12 items-center">
           <div className="p-8 sm:p-14 lg:p-16 max-w-xl mx-auto lg:mx-0">
             <span className="text-[11px] uppercase tracking-[0.2em] text-[#643940] font-semibold">

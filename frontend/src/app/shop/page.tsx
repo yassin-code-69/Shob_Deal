@@ -115,7 +115,7 @@ function ShopContent() {
   };
 
   return (
-    <div className="mx-auto max-w-[1440px] px-4 sm:px-8 py-12 text-[#242321]">
+    <div className="w-full px-4 sm:px-8 lg:px-10 py-12 text-[#242321]">
       {/* Header */}
       <div className="border-b border-[#242321]/14 pb-8 mb-8">
         <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#29453F]">
@@ -264,7 +264,7 @@ export default function ShopPage() {
   return (
     <Suspense
       fallback={
-        <div className="mx-auto max-w-[1440px] px-8 py-20 text-xs text-[#57544f]">
+        <div className="w-full px-4 sm:px-8 lg:px-10 py-20 text-xs text-[#57544f]">
           Loading catalogue...
         </div>
       }

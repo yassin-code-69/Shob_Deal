@@ -61,7 +61,7 @@ export function MegaMenu({
             className="absolute left-0 right-0 top-full z-40 w-full bg-[#F2EEE6] border-b border-[#242321]/15 shadow-[0_24px_48px_-24px_rgba(36,35,33,0.2)]"
           >
             {activeMenu === "shop" && (
-              <div className="mx-auto max-w-[1440px] flex min-h-[420px]">
+              <div className="w-full flex min-h-[420px]">
                 {/* Left Column: Final 8 Main Segments Order */}
                 <div className="w-[240px] xl:w-[270px] shrink-0 border-r border-[#242321]/12 py-8 px-6 xl:px-8 flex flex-col justify-between bg-[#F2EEE6]">
                   <ul className="space-y-1.5">
@@ -178,7 +178,7 @@ export function MegaMenu({
             )}
 
             {activeMenu === "journal" && (
-              <div className="mx-auto max-w-[1440px] px-8 xl:px-12 py-9 grid grid-cols-12 gap-8 items-start">
+              <div className="w-full px-8 xl:px-12 py-9 grid grid-cols-12 gap-8 items-start">
                 <div className="col-span-8 grid grid-cols-3 gap-8">
                   {JOURNAL_MENU_COLUMNS.map((col) => (
                     <ColumnBlock
@@ -218,7 +218,7 @@ export function MegaMenu({
             )}
 
             {activeMenu === "corporate" && (
-              <div className="mx-auto max-w-[1440px] px-8 xl:px-12 py-9 grid grid-cols-12 gap-8 items-start">
+              <div className="w-full px-8 xl:px-12 py-9 grid grid-cols-12 gap-8 items-start">
                 <div className="col-span-7 grid grid-cols-2 gap-8">
                   {CORPORATE_MENU_COLUMNS.map((col) => (
                     <ColumnBlock

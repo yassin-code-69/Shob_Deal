@@ -95,7 +95,7 @@ export function Navbar() {
       >
         {/* Utility Bar (Soho Home style) */}
         <div className="bg-[#242321] text-[#F2EEE6] text-[11px] font-light tracking-[0.04em]">
-          <div className="mx-auto max-w-[1440px] px-4 sm:px-8 h-9 flex items-center justify-between gap-4">
+          <div className="w-full px-4 sm:px-8 lg:px-10 h-9 flex items-center justify-between gap-4">
             <span className="hidden md:inline truncate">
               Nationwide Delivery · Bangladesh
             </span>
@@ -131,7 +131,7 @@ export function Navbar() {
         </div>
 
         {/* Main Header — Centered-Logo Architecture */}
-        <div className="mx-auto max-w-[1440px] px-4 sm:px-8 h-[68px] grid grid-cols-[1fr_auto_1fr] items-center gap-4">
+        <div className="w-full px-4 sm:px-8 lg:px-10 h-[68px] grid grid-cols-[1fr_auto_1fr] items-center gap-4">
           {/* Left Navigation: Shop · The Journal · Corporate */}
           <div className="flex items-center">
             <button

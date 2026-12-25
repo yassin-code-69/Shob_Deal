@@ -15,7 +15,7 @@ export function Footer() {
 
   return (
     <footer className="bg-[#242321] text-[#F2EEE6] mt-20">
-      <div className="mx-auto max-w-[1440px] px-4 sm:px-8 pt-14 pb-10">
+      <div className="w-full px-4 sm:px-8 lg:px-10 pt-14 pb-10">
         {/* Multi-Column Soho Home Footer Grid (NO Our Studio or Studio Visits) */}
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-x-8 gap-y-10 pb-12 border-b border-[#F2EEE6]/12">
           {/* Col 1: About & Shopping */}
