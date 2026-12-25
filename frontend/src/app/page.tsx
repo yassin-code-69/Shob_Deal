@@ -294,7 +294,7 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* 05. SHOP THE SETUP — 5 BLOCKS (Soho Home staggered 2 + 3 gallery) */}
+      {/* 05. SHOP THE SETUP — 5 BLOCKS (Aligned uniform 2 + 3 gallery) */}
       <section className="w-full px-4 sm:px-8 lg:px-10 py-14 border-t border-[#242321]/12">
         <div className="mx-auto max-w-xl text-center mb-12">
           <p className="text-[11px] uppercase tracking-[0.2em] text-[#29453F] font-semibold">
@@ -309,140 +309,56 @@ export default function HomePage() {
           </p>
         </div>
 
-        {/* Row 1: 2 Blocks */}
-        <div className="grid grid-cols-1 md:grid-cols-12 gap-6 mb-6">
-          <Link
-            href={SHOP_THE_SETUP_BLOCKS[0].href}
-            className="md:col-span-7 group block"
-          >
-            <div className="aspect-[4/3] w-full overflow-hidden bg-[#EAE4D8]">
-              <img
-                src={SHOP_THE_SETUP_BLOCKS[0].image}
-                alt={SHOP_THE_SETUP_BLOCKS[0].title}
-                className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
-              />
-            </div>
-            <div className="mt-3 flex items-baseline justify-between gap-4">
-              <div>
-                <h3 className="font-serif text-xl text-[#242321]">
-                  {SHOP_THE_SETUP_BLOCKS[0].title}
-                </h3>
-                <p className="text-xs text-[#57544f]">
-                  {SHOP_THE_SETUP_BLOCKS[0].subtitle}
-                </p>
+        {/* Row 1: 2 Equal Blocks */}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-10">
+          {SHOP_THE_SETUP_BLOCKS.slice(0, 2).map((block) => (
+            <Link key={block.title} href={block.href} className="group block">
+              <div className="aspect-[4/3] w-full overflow-hidden bg-[#EAE4D8]">
+                <img
+                  src={block.image}
+                  alt={block.title}
+                  className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
+                />
               </div>
-              <span className="text-xs font-medium underline underline-offset-4 text-[#29453F] shrink-0">
-                Shop Now
-              </span>
-            </div>
-          </Link>
-
-          <Link
-            href={SHOP_THE_SETUP_BLOCKS[1].href}
-            className="md:col-span-5 group block md:mt-10"
-          >
-            <div className="aspect-[4/3] w-full overflow-hidden bg-[#EAE4D8]">
-              <img
-                src={SHOP_THE_SETUP_BLOCKS[1].image}
-                alt={SHOP_THE_SETUP_BLOCKS[1].title}
-                className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
-              />
-            </div>
-            <div className="mt-3 flex items-baseline justify-between gap-4">
-              <div>
-                <h3 className="font-serif text-xl text-[#242321]">
-                  {SHOP_THE_SETUP_BLOCKS[1].title}
-                </h3>
-                <p className="text-xs text-[#57544f]">
-                  {SHOP_THE_SETUP_BLOCKS[1].subtitle}
-                </p>
+              <div className="mt-3 flex items-baseline justify-between gap-4">
+                <div>
+                  <h3 className="font-serif text-xl text-[#242321] group-hover:text-[#29453F] transition-colors">
+                    {block.title}
+                  </h3>
+                  <p className="text-xs text-[#57544f]">{block.subtitle}</p>
+                </div>
+                <span className="text-xs font-medium underline underline-offset-4 text-[#29453F] shrink-0">
+                  Shop Now
+                </span>
               </div>
-              <span className="text-xs font-medium underline underline-offset-4 text-[#29453F] shrink-0">
-                Shop Now
-              </span>
-            </div>
-          </Link>
+            </Link>
+          ))}
         </div>
 
-        {/* Row 2: 3 Staggered Blocks */}
-        <div className="grid grid-cols-1 md:grid-cols-12 gap-6">
-          <Link
-            href={SHOP_THE_SETUP_BLOCKS[2].href}
-            className="md:col-span-4 group block"
-          >
-            <div className="aspect-square w-full overflow-hidden bg-[#EAE4D8]">
-              <img
-                src={SHOP_THE_SETUP_BLOCKS[2].image}
-                alt={SHOP_THE_SETUP_BLOCKS[2].title}
-                className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
-              />
-            </div>
-            <div className="mt-3 flex items-baseline justify-between gap-3">
-              <div>
-                <h3 className="font-serif text-lg text-[#242321]">
-                  {SHOP_THE_SETUP_BLOCKS[2].title}
-                </h3>
-                <p className="text-xs text-[#57544f]">
-                  {SHOP_THE_SETUP_BLOCKS[2].subtitle}
-                </p>
+        {/* Row 2: 3 Equal Blocks */}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          {SHOP_THE_SETUP_BLOCKS.slice(2, 5).map((block) => (
+            <Link key={block.title} href={block.href} className="group block">
+              <div className="aspect-[4/3] w-full overflow-hidden bg-[#EAE4D8]">
+                <img
+                  src={block.image}
+                  alt={block.title}
+                  className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
+                />
               </div>
-              <span className="text-xs font-medium underline underline-offset-4 text-[#29453F] shrink-0">
-                Shop Now
-              </span>
-            </div>
-          </Link>
-
-          <Link
-            href={SHOP_THE_SETUP_BLOCKS[3].href}
-            className="md:col-span-5 group block md:mt-6"
-          >
-            <div className="aspect-[4/3] w-full overflow-hidden bg-[#EAE4D8]">
-              <img
-                src={SHOP_THE_SETUP_BLOCKS[3].image}
-                alt={SHOP_THE_SETUP_BLOCKS[3].title}
-                className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
-              />
-            </div>
-            <div className="mt-3 flex items-baseline justify-between gap-3">
-              <div>
-                <h3 className="font-serif text-lg text-[#242321]">
-                  {SHOP_THE_SETUP_BLOCKS[3].title}
-                </h3>
-                <p className="text-xs text-[#57544f]">
-                  {SHOP_THE_SETUP_BLOCKS[3].subtitle}
-                </p>
+              <div className="mt-3 flex items-baseline justify-between gap-3">
+                <div>
+                  <h3 className="font-serif text-lg text-[#242321] group-hover:text-[#29453F] transition-colors">
+                    {block.title}
+                  </h3>
+                  <p className="text-xs text-[#57544f]">{block.subtitle}</p>
+                </div>
+                <span className="text-xs font-medium underline underline-offset-4 text-[#29453F] shrink-0">
+                  Shop Now
+                </span>
               </div>
-              <span className="text-xs font-medium underline underline-offset-4 text-[#29453F] shrink-0">
-                Shop Now
-              </span>
-            </div>
-          </Link>
-
-          <Link
-            href={SHOP_THE_SETUP_BLOCKS[4].href}
-            className="md:col-span-3 group block"
-          >
-            <div className="aspect-[4/5] w-full overflow-hidden bg-[#EAE4D8]">
-              <img
-                src={SHOP_THE_SETUP_BLOCKS[4].image}
-                alt={SHOP_THE_SETUP_BLOCKS[4].title}
-                className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
-              />
-            </div>
-            <div className="mt-3 flex items-baseline justify-between gap-3">
-              <div>
-                <h3 className="font-serif text-lg text-[#242321]">
-                  {SHOP_THE_SETUP_BLOCKS[4].title}
-                </h3>
-                <p className="text-xs text-[#57544f]">
-                  {SHOP_THE_SETUP_BLOCKS[4].subtitle}
-                </p>
-              </div>
-              <span className="text-xs font-medium underline underline-offset-4 text-[#29453F] shrink-0">
-                Shop Now
-              </span>
-            </div>
-          </Link>
+            </Link>
+          ))}
         </div>
       </section>
 
