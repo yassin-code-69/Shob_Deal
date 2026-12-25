@@ -126,6 +126,15 @@ export const api = {
     }),
   adminMe: (token: string) =>
     request<AdminUser>("/api/admin/me", {}, token),
+  adminChangePassword: (
+    token: string,
+    payload: { currentPassword: string; newPassword: string; newEmail?: string }
+  ) =>
+    request<{ updated: boolean; email: string }>(
+      "/api/admin/change-password",
+      { method: "POST", body: JSON.stringify(payload) },
+      token
+    ),
   adminStats: (token: string) =>
     request<DashboardStats>("/api/admin/stats", {}, token),
   adminProducts: (token: string) =>

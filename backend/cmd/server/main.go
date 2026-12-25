@@ -54,6 +54,7 @@ func main() {
 	// Admin Auth
 	mux.HandleFunc("POST /api/admin/login", adm.Login)
 	mux.HandleFunc("GET /api/admin/me", auth.RequireAdmin(cfg.JWTSecret, adm.Me))
+	mux.HandleFunc("POST /api/admin/change-password", auth.RequireAdmin(cfg.JWTSecret, adm.ChangePassword))
 
 	// Admin Dashboard & Management
 	mux.HandleFunc("GET /api/admin/stats", auth.RequireAdmin(cfg.JWTSecret, adm.DashboardStats))

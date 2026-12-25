@@ -86,6 +86,7 @@ export default function AdminDashboardPage() {
   const [pBadge, setPBadge] = useState("");
   const [pStock, setPStock] = useState(25);
   const [pImageURL, setPImageURL] = useState(LOCAL_GALLERY_CHOICES[0]);
+  const [pExtraImages, setPExtraImages] = useState<string[]>([]);
   const [pFinishes, setPFinishes] = useState("Natural Wood, Black, White, Walnut");
   const [pSizes, setPSizes] = useState<SizeOption[]>([
     { label: "12×10 in", price: 1450 },
@@ -102,6 +103,15 @@ export default function AdminDashboardPage() {
   // Category Form State
   const [newCatName, setNewCatName] = useState("");
   const [newCatDesc, setNewCatDesc] = useState("");
+  const [newCatImage, setNewCatImage] = useState(LOCAL_GALLERY_CHOICES[0]);
+  const [catUploading, setCatUploading] = useState(false);
+
+  // Security / Password Form State
+  const [secEmail, setSecEmail] = useState("");
+  const [secCurrentPass, setSecCurrentPass] = useState("");
+  const [secNewPass, setSecNewPass] = useState("");
+  const [secConfirmPass, setSecConfirmPass] = useState("");
+  const [secSaving, setSecSaving] = useState(false);
 
   const showToast = (msg: string) => {
     setToast(msg);
@@ -175,6 +185,7 @@ export default function AdminDashboardPage() {
     setPBadge("New Arrival");
     setPStock(25);
     setPImageURL(LOCAL_GALLERY_CHOICES[0]);
+    setPExtraImages([]);
     setPFinishes("Natural Wood, Black, White, Walnut");
     setPSizes([
       { label: "12×10 in", price: 1450 },
@@ -203,6 +214,7 @@ export default function AdminDashboardPage() {
     setPBadge(prod.badge);
     setPStock(prod.stock);
     setPImageURL(prod.images?.[0] || LOCAL_GALLERY_CHOICES[0]);
+    setPExtraImages((prod.images || []).slice(1));
     setPFinishes((prod.finishes || []).join(", "));
     setPSizes(
       prod.sizes && prod.sizes.length > 0
@@ -230,7 +242,7 @@ export default function AdminDashboardPage() {
       compareAtPrice: Number(pComparePrice),
       badge: pBadge,
       stock: Number(pStock),
-      images: [pImageURL],
+      images: [pImageURL, ...pExtraImages].map((s) => s.trim()).filter(Boolean),
       finishes: pFinishes
         .split(",")
         .map((s) => s.trim())
@@ -268,17 +280,84 @@ export default function AdminDashboardPage() {
   };
 
   const handleUploadFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file || !token) return;
+    const files = Array.from(e.target.files || []);
+    if (files.length === 0 || !token) return;
     setUploading(true);
     try {
-      const res = await api.adminUploadImage(token, file);
-      setPImageURL(res.url);
-      showToast("Image uploaded");
+      const uploadedUrls: string[] = [];
+      for (const file of files) {
+        const res = await api.adminUploadImage(token, file);
+        uploadedUrls.push(res.url);
+      }
+      if (uploadedUrls.length > 0) {
+        const isDefault =
+          !pImageURL || LOCAL_GALLERY_CHOICES.includes(pImageURL);
+        if (isDefault) {
+          setPImageURL(uploadedUrls[0]);
+          if (uploadedUrls.length > 1) {
+            setPExtraImages((prev) => [...prev, ...uploadedUrls.slice(1)]);
+          }
+        } else {
+          setPExtraImages((prev) => [...prev, ...uploadedUrls]);
+        }
+        showToast(
+          uploadedUrls.length > 1
+            ? `${uploadedUrls.length} images uploaded`
+            : "Image uploaded"
+        );
+      }
     } catch (err) {
       showToast(err instanceof Error ? err.message : "Upload failed");
     } finally {
       setUploading(false);
+      e.target.value = "";
+    }
+  };
+
+  const handleUploadCategoryImage = async (
+    e: React.ChangeEvent<HTMLInputElement>
+  ) => {
+    const file = e.target.files?.[0];
+    if (!file || !token) return;
+    setCatUploading(true);
+    try {
+      const res = await api.adminUploadImage(token, file);
+      setNewCatImage(res.url);
+      showToast("Category image uploaded");
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : "Upload failed");
+    } finally {
+      setCatUploading(false);
+      e.target.value = "";
+    }
+  };
+
+  const handleChangePassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!token) return;
+    if (secNewPass !== secConfirmPass) {
+      showToast("New passwords do not match");
+      return;
+    }
+    setSecSaving(true);
+    try {
+      const res = await api.adminChangePassword(token, {
+        currentPassword: secCurrentPass,
+        newPassword: secNewPass,
+        newEmail: secEmail.trim() || undefined,
+      });
+      setUser((prev) => (prev ? { ...prev, email: res.email } : prev));
+      setSecCurrentPass("");
+      setSecNewPass("");
+      setSecConfirmPass("");
+      setSecEmail("");
+      showToast("Admin login credentials updated");
+    } catch (err) {
+      showToast(
+        err instanceof Error ? err.message : "Failed to update credentials"
+      );
+    } finally {
+      setSecSaving(false);
     }
   };
 
@@ -302,11 +381,12 @@ export default function AdminDashboardPage() {
     await api.adminCreateCategory(token, {
       name: newCatName,
       description: newCatDesc,
-      imageUrl: LOCAL_GALLERY_CHOICES[0],
+      imageUrl: newCatImage || LOCAL_GALLERY_CHOICES[0],
       sortOrder: categories.length + 1,
     });
     setNewCatName("");
     setNewCatDesc("");
+    setNewCatImage(LOCAL_GALLERY_CHOICES[0]);
     showToast("Category added");
     await loadAll(token);
   };
@@ -825,6 +905,25 @@ export default function AdminDashboardPage() {
                     placeholder="Short description"
                     className="w-full border border-[#dcdad4] px-3 py-2 text-xs"
                   />
+                  <div className="flex gap-2">
+                    <input
+                      type="text"
+                      value={newCatImage}
+                      onChange={(e) => setNewCatImage(e.target.value)}
+                      placeholder="Category image URL"
+                      className="flex-1 border border-[#dcdad4] px-3 py-2 text-xs"
+                    />
+                    <label className="inline-flex items-center gap-1.5 border border-[#173530] text-[#173530] px-3 py-2 text-xs font-semibold cursor-pointer">
+                      <Upload className="h-3.5 w-3.5" />
+                      {catUploading ? "..." : "Upload"}
+                      <input
+                        type="file"
+                        accept="image/*"
+                        onChange={handleUploadCategoryImage}
+                        className="hidden"
+                      />
+                    </label>
+                  </div>
                   <button
                     type="submit"
                     className="w-full bg-[#173530] text-white py-2.5 text-xs font-semibold uppercase tracking-[0.16em] cursor-pointer"
@@ -1014,6 +1113,84 @@ export default function AdminDashboardPage() {
                   Save Settings
                 </button>
               </form>
+
+              <form
+                onSubmit={handleChangePassword}
+                className="mt-6 bg-white border border-[#e6e4df] p-6 space-y-4"
+              >
+                <h2 className="text-xs font-semibold uppercase tracking-[0.16em] text-[#173530]">
+                  Admin Account &amp; Security
+                </h2>
+                <p className="text-[11px] text-[#5c5c58]">
+                  Signed in as <strong>{user?.email}</strong>. Update your login
+                  email or change the default password before handing over to
+                  staff.
+                </p>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-xs text-[#5c5c58] mb-1">
+                      Current Password *
+                    </label>
+                    <input
+                      required
+                      type="password"
+                      value={secCurrentPass}
+                      onChange={(e) => setSecCurrentPass(e.target.value)}
+                      className="w-full border border-[#dcdad4] px-3 py-2 text-xs"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs text-[#5c5c58] mb-1">
+                      New Admin Email (optional)
+                    </label>
+                    <input
+                      type="email"
+                      value={secEmail}
+                      onChange={(e) => setSecEmail(e.target.value)}
+                      placeholder={user?.email || "admin@shobdeal.bd"}
+                      className="w-full border border-[#dcdad4] px-3 py-2 text-xs"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-xs text-[#5c5c58] mb-1">
+                      New Password (min 6 chars) *
+                    </label>
+                    <input
+                      required
+                      minLength={6}
+                      type="password"
+                      value={secNewPass}
+                      onChange={(e) => setSecNewPass(e.target.value)}
+                      className="w-full border border-[#dcdad4] px-3 py-2 text-xs"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs text-[#5c5c58] mb-1">
+                      Confirm New Password *
+                    </label>
+                    <input
+                      required
+                      minLength={6}
+                      type="password"
+                      value={secConfirmPass}
+                      onChange={(e) => setSecConfirmPass(e.target.value)}
+                      className="w-full border border-[#dcdad4] px-3 py-2 text-xs"
+                    />
+                  </div>
+                </div>
+
+                <button
+                  type="submit"
+                  disabled={secSaving}
+                  className="bg-[#0a0a0a] text-white px-6 py-2.5 text-xs font-semibold uppercase tracking-[0.16em] cursor-pointer"
+                >
+                  {secSaving ? "Updating..." : "Update Admin Password"}
+                </button>
+              </form>
             </div>
           </div>
         )}
@@ -1156,34 +1333,74 @@ export default function AdminDashboardPage() {
                 />
               </div>
 
-              {/* Image URL + Upload */}
-              <div className="space-y-2">
+              {/* Image URL + Multi-Photo Upload + Live Preview */}
+              <div className="space-y-2.5">
                 <label className="block text-[#5c5c58]">
-                  Primary Image (URL, Studio Preset, or Upload)
+                  Product Photos (URL, Studio Preset, or Upload to Cloud)
                 </label>
-                <div className="flex gap-2">
+                <div className="flex gap-2 items-center">
+                  {pImageURL && (
+                    <img
+                      src={pImageURL}
+                      alt="Primary preview"
+                      className="h-10 w-10 object-cover border border-[#dcdad4] shrink-0 bg-[#faf9f7]"
+                    />
+                  )}
                   <input
                     type="text"
                     value={pImageURL}
                     onChange={(e) => setPImageURL(e.target.value)}
+                    placeholder="Primary image URL"
                     className="flex-1 border border-[#dcdad4] px-3 py-2"
                   />
-                  <label className="inline-flex items-center gap-1.5 border border-[#173530] text-[#173530] px-3 py-2 font-semibold cursor-pointer">
+                  <label className="inline-flex items-center gap-1.5 border border-[#173530] text-[#173530] px-3 py-2 font-semibold cursor-pointer shrink-0">
                     <Upload className="h-3.5 w-3.5" />
                     {uploading ? "Uploading..." : "Upload"}
                     <input
                       type="file"
                       accept="image/*"
+                      multiple
                       onChange={handleUploadFile}
                       className="hidden"
                     />
                   </label>
                 </div>
+                {pExtraImages.length > 0 && (
+                  <div className="flex flex-wrap gap-2 pt-1">
+                    {pExtraImages.map((img, i) => (
+                      <div
+                        key={`${img}-${i}`}
+                        className="relative group border border-[#dcdad4] bg-[#faf9f7] p-1"
+                      >
+                        <img
+                          src={img}
+                          alt={`Gallery ${i + 2}`}
+                          className="h-14 w-14 object-cover"
+                        />
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setPExtraImages(pExtraImages.filter((_, idx) => idx !== i))
+                          }
+                          aria-label="Remove image"
+                          className="absolute -top-1.5 -right-1.5 h-4 w-4 rounded-full bg-[#0a0a0a] text-white flex items-center justify-center text-[10px] cursor-pointer"
+                        >
+                          ×
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
                 <select
-                  value={pImageURL}
-                  onChange={(e) => setPImageURL(e.target.value)}
+                  value={
+                    LOCAL_GALLERY_CHOICES.includes(pImageURL) ? pImageURL : ""
+                  }
+                  onChange={(e) => {
+                    if (e.target.value) setPImageURL(e.target.value);
+                  }}
                   className="w-full border border-[#dcdad4] px-3 py-2 bg-[#faf9f7]"
                 >
+                  <option value="">-- Select a Studio Preset (optional) --</option>
                   {LOCAL_GALLERY_CHOICES.map((img) => (
                     <option key={img} value={img}>
                       Studio Asset: {img}

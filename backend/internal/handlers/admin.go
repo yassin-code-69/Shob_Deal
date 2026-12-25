@@ -1,9 +1,13 @@
 package handlers
 
 import (
+	"bytes"
+	"crypto/sha1"
+	"encoding/hex"
 	"encoding/json"
 	"fmt"
 	"io"
+	"mime/multipart"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -73,6 +77,65 @@ func (h *AdminHandler) Me(w http.ResponseWriter, r *http.Request) {
 		Email: claims.Email,
 		Name:  claims.Name,
 		Role:  claims.Role,
+	})
+}
+
+func (h *AdminHandler) ChangePassword(w http.ResponseWriter, r *http.Request) {
+	claims, ok := r.Context().Value(auth.AdminClaimsKey).(*auth.Claims)
+	if !ok {
+		writeError(w, http.StatusUnauthorized, "unauthorized")
+		return
+	}
+
+	var req struct {
+		CurrentPassword string `json:"currentPassword"`
+		NewPassword     string `json:"newPassword"`
+		NewEmail        string `json:"newEmail"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		writeError(w, http.StatusBadRequest, "invalid JSON payload")
+		return
+	}
+	if len(req.NewPassword) < 6 {
+		writeError(w, http.StatusBadRequest, "new password must be at least 6 characters")
+		return
+	}
+
+	var passHash, currentEmail string
+	err := h.DB.QueryRow(`SELECT email, password_hash FROM admin_users WHERE id = ?`, claims.UserID).
+		Scan(&currentEmail, &passHash)
+	if err != nil {
+		writeError(w, http.StatusNotFound, "admin user not found")
+		return
+	}
+
+	if err := bcrypt.CompareHashAndPassword([]byte(passHash), []byte(req.CurrentPassword)); err != nil {
+		writeError(w, http.StatusUnauthorized, "current password is incorrect")
+		return
+	}
+
+	newHash, err := bcrypt.GenerateFromPassword([]byte(req.NewPassword), bcrypt.DefaultCost)
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, "failed to hash password")
+		return
+	}
+
+	targetEmail := currentEmail
+	if strings.TrimSpace(req.NewEmail) != "" {
+		targetEmail = strings.TrimSpace(strings.ToLower(req.NewEmail))
+	}
+
+	if _, err := h.DB.Exec(
+		`UPDATE admin_users SET email = ?, password_hash = ? WHERE id = ?`,
+		targetEmail, string(newHash), claims.UserID,
+	); err != nil {
+		writeError(w, http.StatusBadRequest, "failed to update admin credentials (email may already exist)")
+		return
+	}
+
+	writeJSON(w, http.StatusOK, map[string]interface{}{
+		"updated": true,
+		"email":   targetEmail,
 	})
 }
 
@@ -527,16 +590,29 @@ func (h *AdminHandler) UploadImage(w http.ResponseWriter, r *http.Request) {
 	}
 	defer file.Close()
 
-	if err := os.MkdirAll(h.Cfg.UploadDir, 0755); err != nil {
-		writeError(w, http.StatusInternalServerError, "failed to prepare upload dir")
-		return
-	}
-
 	ext := strings.ToLower(filepath.Ext(header.Filename))
 	switch ext {
 	case ".jpg", ".jpeg", ".png", ".webp":
 	default:
 		writeError(w, http.StatusBadRequest, "only jpg, png, or webp images allowed")
+		return
+	}
+
+	// Use Cloudinary permanent CDN storage when configured
+	if h.Cfg.CloudinaryCloudName != "" && h.Cfg.CloudinaryAPIKey != "" && h.Cfg.CloudinaryAPISecret != "" {
+		secureURL, err := h.uploadToCloudinary(file, header.Filename)
+		if err != nil {
+			writeError(w, http.StatusBadGateway, fmt.Sprintf("cloudinary upload failed: %v", err))
+			return
+		}
+		writeJSON(w, http.StatusCreated, map[string]string{
+			"url": secureURL,
+		})
+		return
+	}
+
+	if err := os.MkdirAll(h.Cfg.UploadDir, 0755); err != nil {
+		writeError(w, http.StatusInternalServerError, "failed to prepare upload dir")
 		return
 	}
 
@@ -557,4 +633,63 @@ func (h *AdminHandler) UploadImage(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusCreated, map[string]string{
 		"url": fmt.Sprintf("/uploads/%s", filename),
 	})
+}
+
+func (h *AdminHandler) uploadToCloudinary(file io.Reader, filename string) (string, error) {
+	ts := strconv.FormatInt(time.Now().Unix(), 10)
+	folder := "shobdeal/products"
+
+	// Cloudinary signature requires params sorted alphabetically: folder, timestamp
+	signPayload := fmt.Sprintf("folder=%s&timestamp=%s%s", folder, ts, h.Cfg.CloudinaryAPISecret)
+	sum := sha1.Sum([]byte(signPayload))
+	signature := hex.EncodeToString(sum[:])
+
+	var body bytes.Buffer
+	writer := multipart.NewWriter(&body)
+
+	part, err := writer.CreateFormFile("file", filename)
+	if err != nil {
+		return "", err
+	}
+	if _, err := io.Copy(part, file); err != nil {
+		return "", err
+	}
+	_ = writer.WriteField("api_key", h.Cfg.CloudinaryAPIKey)
+	_ = writer.WriteField("folder", folder)
+	_ = writer.WriteField("timestamp", ts)
+	_ = writer.WriteField("signature", signature)
+	if err := writer.Close(); err != nil {
+		return "", err
+	}
+
+	endpoint := fmt.Sprintf("https://api.cloudinary.com/v1_1/%s/image/upload", h.Cfg.CloudinaryCloudName)
+	req, err := http.NewRequest(http.MethodPost, endpoint, &body)
+	if err != nil {
+		return "", err
+	}
+	req.Header.Set("Content-Type", writer.FormDataContentType())
+
+	client := &http.Client{Timeout: 30 * time.Second}
+	resp, err := client.Do(req)
+	if err != nil {
+		return "", err
+	}
+	defer resp.Body.Close()
+
+	respBytes, _ := io.ReadAll(resp.Body)
+	var parsed struct {
+		SecureURL string `json:"secure_url"`
+		Error     *struct {
+			Message string `json:"message"`
+		} `json:"error"`
+	}
+	_ = json.Unmarshal(respBytes, &parsed)
+
+	if resp.StatusCode >= 300 || parsed.SecureURL == "" {
+		if parsed.Error != nil && parsed.Error.Message != "" {
+			return "", fmt.Errorf("%s", parsed.Error.Message)
+		}
+		return "", fmt.Errorf("status %d", resp.StatusCode)
+	}
+	return parsed.SecureURL, nil
 }
