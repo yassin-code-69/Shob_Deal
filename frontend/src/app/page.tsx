@@ -164,18 +164,12 @@ export default function HomePage() {
             Solid wooden glass wall frames, sacred Islamic calligraphy, and
             thoughtful gift hampers delivered across Bangladesh.
           </p>
-          <div className="mt-7 flex flex-wrap items-center justify-center gap-4">
+          <div className="mt-7 flex flex-wrap items-center justify-center">
             <Link
               href="/shop"
-              className="bg-[#29453F] hover:bg-[#1e3530] text-[#F2EEE6] px-8 py-3.5 text-xs font-semibold uppercase tracking-[0.18em] transition-colors"
+              className="bg-[#29453F] hover:bg-[#1e3530] text-[#F2EEE6] px-11 sm:px-14 py-4 text-[13px] font-semibold uppercase tracking-[0.2em] transition-colors"
             >
               Shop Now
-            </Link>
-            <Link
-              href="/corporate"
-              className="border border-[#F2EEE6]/60 hover:bg-[#F2EEE6] hover:text-[#242321] text-[#F2EEE6] px-7 py-3.5 text-xs font-semibold uppercase tracking-[0.18em] transition-colors"
-            >
-              Corporate Gifting
             </Link>
           </div>
         </div>
