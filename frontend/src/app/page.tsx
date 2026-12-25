@@ -247,13 +247,13 @@ export default function HomePage() {
               Sacred Calligraphy Spotlight
             </p>
             <h2 className="font-serif text-3xl sm:text-5xl font-normal">
-              The 4 Qul Archival Suite
+              Islamic Archival Suite
             </h2>
             <p className="mt-3 text-xs sm:text-sm text-[#F2EEE6]/85">
               Four matched timber frames sealed behind crystal-clear glass.
             </p>
             <Link
-              href="/products/4-qul-sacred-calligraphy-set"
+              href="/shop?category=islamic-calligraphy"
               className="mt-5 inline-block text-xs font-semibold uppercase tracking-[0.18em] text-[#F2EEE6] underline underline-offset-8 hover:text-white"
             >
               Shop the Collection
