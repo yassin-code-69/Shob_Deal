@@ -145,13 +145,6 @@ export function GlobalModals() {
                     >
                       Track Existing Orders
                     </Link>
-                    <Link
-                      href="/admin"
-                      onClick={closeAll}
-                      className="block py-2 text-[#242321] hover:text-[#29453F] underline underline-offset-4"
-                    >
-                      Studio Admin Portal
-                    </Link>
                   </div>
                   <button
                     type="button"

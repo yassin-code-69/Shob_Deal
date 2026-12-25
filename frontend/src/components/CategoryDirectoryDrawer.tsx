@@ -7,7 +7,6 @@ import {
   ChevronDown,
   Heart,
   PackageSearch,
-  ShieldCheck,
   Sparkles,
   User,
   X,
@@ -298,14 +297,6 @@ export function CategoryDirectoryDrawer({
                 >
                   <PackageSearch className="h-4 w-4 text-[#29453F]" />
                   <span>Track Order</span>
-                </Link>
-                <Link
-                  href="/admin"
-                  onClick={onClose}
-                  className="flex items-center gap-2.5 text-xs uppercase tracking-[0.14em] text-[#57544f] pt-2"
-                >
-                  <ShieldCheck className="h-4 w-4" />
-                  <span>Admin Portal</span>
                 </Link>
               </div>
             </div>

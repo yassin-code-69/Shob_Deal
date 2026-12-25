@@ -2,7 +2,6 @@
 
 import React from "react";
 import Link from "next/link";
-import { ShieldCheck } from "lucide-react";
 import { useStore } from "@/context/StoreContext";
 import { BrandLogo } from "./BrandLogo";
 
@@ -122,14 +121,6 @@ export function Footer() {
                 <li>
                   <Link href="/track-order" className="hover:text-white">
                     Track Order
-                  </Link>
-                </li>
-                <li>
-                  <Link
-                    href="/admin"
-                    className="inline-flex items-center gap-1.5 text-[#F2EEE6]/70 hover:text-white pt-1"
-                  >
-                    <ShieldCheck className="h-3.5 w-3.5" /> Admin Portal
                   </Link>
                 </li>
               </ul>
