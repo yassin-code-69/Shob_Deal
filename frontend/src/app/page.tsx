@@ -4,6 +4,7 @@ import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { ArrowLeft, ArrowRight } from "lucide-react";
 import { api } from "@/lib/api";
+import { JOURNAL_ARTICLES } from "@/data/journal";
 import { ProductCard } from "@/components/ProductCard";
 import type { Product } from "@/types";
 
@@ -106,6 +107,12 @@ export default function HomePage() {
   const [catPaused, setCatPaused] = useState(false);
   const catTrackRef = useRef<HTMLDivElement>(null);
   const arrTrackRef = useRef<HTMLDivElement>(null);
+
+  const latestJournal = JOURNAL_ARTICLES[0];
+  const journalRightImage =
+    latestJournal?.imageUrl === "/images/shobdeal/cover-gallery.jpg"
+      ? "/images/shobdeal/gallery-trio.jpg"
+      : "/images/shobdeal/cover-gallery.jpg";
 
   useEffect(() => {
     api
@@ -465,46 +472,111 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* 08. SHOBDEAL CUSTOM PROMOTION — Build Your Own Experience */}
-      <section className="w-full px-4 sm:px-8 lg:px-10 pt-6 pb-8">
+      {/* 08. CORPORATE GIFT BOX PROMOTION — Direct Link to /corporate */}
+      <section className="w-full px-4 sm:px-8 lg:px-10 pt-6 pb-10">
         <div className="grid grid-cols-1 lg:grid-cols-2 bg-[#EAE4D8] border border-[#242321]/12 items-center">
           <div className="p-8 sm:p-14 lg:p-16 max-w-xl mx-auto lg:mx-0">
             <span className="text-[11px] uppercase tracking-[0.2em] text-[#643940] font-semibold">
-              Build Your Own
+              Corporate Gifting
             </span>
             <h2 className="font-serif text-3xl sm:text-4xl text-[#242321] mt-2 leading-tight">
-              Curate a Custom Gift Box or Chocolate Assortment
+              Bespoke Corporate Gift Box &amp; Executive Suites
             </h2>
             <p className="mt-4 text-sm text-[#57544f] leading-relaxed">
-              Select your keepsake box finish, choose personalized contents or
-              framed art, add satin ribbon wrapping, and include a handwritten
-              message card—tailored by you, packed in Dhaka.
+              Curated corporate gift boxes with monogrammed leather journals,
+              framed keepsakes, custom brand packaging, and satin ribbon
+              wrapping—crafted in Dhaka for clients and teams across Bangladesh.
             </p>
             <div className="mt-7 flex flex-wrap gap-3">
               <Link
-                href="/build-your-own"
-                className="bg-[#29453F] hover:bg-[#1e3530] text-[#F2EEE6] px-7 py-3.5 text-xs font-semibold uppercase tracking-[0.18em] transition-colors"
+                href="/corporate"
+                className="bg-[#29453F] hover:bg-[#1e3530] text-[#F2EEE6] px-8 py-3.5 text-xs font-semibold uppercase tracking-[0.18em] transition-colors"
               >
-                Start Building
+                Explore Corporate Gifting
               </Link>
               <Link
-                href="/build-your-own?tab=gift-cards"
+                href="/corporate"
                 className="border border-[#242321]/35 hover:border-[#242321] text-[#242321] px-6 py-3.5 text-xs font-semibold uppercase tracking-[0.18em] transition-colors"
               >
-                Shop Gift Cards
+                Request a Quote
               </Link>
             </div>
           </div>
 
-          <div className="aspect-square lg:aspect-[5/4] w-full overflow-hidden">
+          <Link
+            href="/corporate"
+            className="group block aspect-square lg:aspect-[5/4] w-full overflow-hidden"
+          >
             <img
               src="/images/curated/corporate-hamper.jpg"
-              alt="Build Your Own Gift Box"
-              className="h-full w-full object-cover"
+              alt="ShobDeal Corporate Gift Box"
+              className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
             />
-          </div>
+          </Link>
         </div>
       </section>
+
+      {/* 09. THE JOURNAL FEATURE SPLIT — Soho Home Editorial Showcase */}
+      {latestJournal && (
+        <section className="w-full pt-4">
+          <div className="grid grid-cols-1 lg:grid-cols-2">
+            {/* Left Colored Panel */}
+            <div className="bg-[#643940] text-[#F2EEE6] px-6 sm:px-12 lg:px-16 py-12 sm:py-16 flex flex-col justify-center">
+              <div className="max-w-lg mx-auto lg:mx-0 w-full">
+                <p className="text-[10px] font-semibold uppercase tracking-[0.22em] text-[#F2EEE6]/75 mb-2">
+                  The Journal · {latestJournal.date}
+                </p>
+                <h2 className="font-serif text-3xl sm:text-4xl font-normal leading-tight text-[#F2EEE6] mb-6">
+                  {latestJournal.title}
+                </h2>
+
+                <Link
+                  href={`/journal/${latestJournal.slug}`}
+                  className="group block aspect-[16/10] w-full overflow-hidden bg-[#242321] mb-6"
+                >
+                  <img
+                    src={latestJournal.imageUrl}
+                    alt={latestJournal.title}
+                    className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
+                  />
+                </Link>
+
+                <p className="text-xs sm:text-sm text-[#F2EEE6]/85 leading-relaxed mb-5">
+                  {latestJournal.excerpt}
+                </p>
+
+                <Link
+                  href={`/journal/${latestJournal.slug}`}
+                  className="inline-block text-xs font-medium text-[#F2EEE6] underline underline-offset-8 hover:text-white transition-colors"
+                >
+                  Read the Story
+                </Link>
+              </div>
+            </div>
+
+            {/* Right Full-Bleed Lifestyle Image */}
+            <Link
+              href={`/journal/${latestJournal.slug}`}
+              className="group relative block min-h-[380px] lg:min-h-full w-full overflow-hidden bg-[#242321]"
+            >
+              <img
+                src={journalRightImage}
+                alt="ShobDeal Editorial Living"
+                className="absolute inset-0 h-full w-full object-cover transition-transform duration-1000 group-hover:scale-[1.03]"
+              />
+            </Link>
+          </div>
+
+          <div className="w-full border-y border-[#242321]/12 bg-[#EAE4D8]/65 px-4 sm:px-8 lg:px-10 py-3.5">
+            <Link
+              href="/journal"
+              className="text-xs text-[#242321] hover:text-[#29453F] underline underline-offset-4 transition-colors"
+            >
+              Discover more in The Journal
+            </Link>
+          </div>
+        </section>
+      )}
     </div>
   );
 }
