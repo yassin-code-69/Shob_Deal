@@ -12,17 +12,30 @@ import type { Category, Product } from "@/types";
 const SEGMENT_TO_CATEGORY_SLUGS: Record<string, string[]> = {
   "new-in": [],
   "home-decor": [
+    "islamic-gifts",
+    "home-decor-frames",
+    "wedding",
+    "personalized-gifts",
+    "housewarming",
     "islamic-calligraphy",
     "wall-art-frames",
     "nikahnama-memory",
     "gallery-sets",
   ],
-  "gift-hampers": ["gift-hampers", "nikahnama-memory"],
-  "wooden-engraved": ["gift-hampers"],
+  "gift-hampers": ["gift-hampers", "personalized-gifts", "nikahnama-memory"],
+  "wooden-engraved": ["gift-hampers", "personalized-gifts"],
   chocolates: [],
   pantry: [],
   books: [],
   sale: [],
+};
+
+const LEGACY_CATEGORY_ALIASES: Record<string, string[]> = {
+  "islamic-calligraphy": ["islamic-calligraphy", "islamic-gifts"],
+  "wall-art-frames": ["wall-art-frames", "home-decor-frames"],
+  "nikahnama-memory": ["nikahnama-memory", "wedding", "personalized-gifts"],
+  "gallery-sets": ["gallery-sets", "housewarming", "home-decor-frames"],
+  "corporate-gifting": ["corporate-gifting", "gift-hampers"],
 };
 
 function ShopContent() {
@@ -58,15 +71,19 @@ function ShopContent() {
 
   useEffect(() => {
     setLoading(true);
+    const aliasSlugs = LEGACY_CATEGORY_ALIASES[selectedCat];
     api
       .getProducts({
-        category: selectedCat !== "all" ? selectedCat : undefined,
+        category:
+          selectedCat !== "all" && !aliasSlugs ? selectedCat : undefined,
         search: searchTerm,
         sale: onlySale,
         sort: sortBy,
       })
       .then((res) => {
-        if (selectedSeg && selectedCat === "all") {
+        if (aliasSlugs) {
+          setProducts(res.filter((p) => aliasSlugs.includes(p.categorySlug)));
+        } else if (selectedSeg && selectedCat === "all") {
           const allowed = SEGMENT_TO_CATEGORY_SLUGS[selectedSeg];
           if (selectedSeg === "new-in") {
             setProducts(res);

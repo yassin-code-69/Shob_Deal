@@ -7,7 +7,7 @@ import { BrandLogo } from "./BrandLogo";
 
 export function Footer() {
   const { settings, setActiveModal } = useStore();
-  const cleanPhone = (settings.whatsappNumber || "+8801711000000").replace(
+  const cleanPhone = (settings.whatsappNumber || "+8801339612617").replace(
     /[^\d]/g,
     ""
   );

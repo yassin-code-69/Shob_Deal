@@ -1,112 +1,84 @@
 "use client";
 
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, ArrowRight } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import { api } from "@/lib/api";
 import { JOURNAL_ARTICLES } from "@/data/journal";
+import { GIFTING_OCCASIONS } from "@/data/navigation";
 import { ProductCard } from "@/components/ProductCard";
-import type { Product } from "@/types";
+import type { Category, Product } from "@/types";
 
-const CATEGORY_STRIP = [
+const HOME_CATEGORY_DEFS = [
   {
-    label: "Home Décor",
-    href: "/shop?segment=home-decor",
-    image: "/images/shobdeal/cover-gallery.jpg",
+    name: "Wedding",
+    slug: "wedding",
+    fallbackImage: "/images/curated/nikahnama-frame.jpg",
   },
   {
-    label: "Islamic Calligraphy",
-    href: "/shop?category=islamic-calligraphy",
-    image: "/images/shobdeal/4-qul-collection.jpg",
+    name: "Islamic Gifts",
+    slug: "islamic-gifts",
+    fallbackImage: "/images/shobdeal/4-qul-collection.jpg",
   },
   {
-    label: "Gift Hampers",
-    href: "/shop?segment=gift-hampers",
-    image: "/images/curated/corporate-hamper.jpg",
+    name: "Gift Hampers",
+    slug: "gift-hampers",
+    fallbackImage: "/images/curated/corporate-hamper.jpg",
   },
   {
-    label: "Nikah & Keepsakes",
-    href: "/shop?category=nikahnama-memory",
-    image: "/images/curated/nikahnama-frame.jpg",
+    name: "Home Décor & Frames",
+    slug: "home-decor-frames",
+    fallbackImage: "/images/shobdeal/beyond-the-horizon.jpg",
   },
   {
-    label: "Gallery Sets",
-    href: "/shop?category=gallery-sets",
-    image: "/images/shobdeal/gallery-trio.jpg",
+    name: "Personalized Gifts",
+    slug: "personalized-gifts",
+    fallbackImage: "/images/shobdeal/custom-memory-frame.jpg",
   },
   {
-    label: "Build Your Own",
-    href: "/build-your-own",
-    image: "/images/shobdeal/corporate-gift-diary.jpg",
+    name: "Housewarming",
+    slug: "housewarming",
+    fallbackImage: "/images/shobdeal/gallery-trio.jpg",
   },
 ];
 
-const PROMO_TILES = [
-  {
-    eyebrow: "Wedding & Milestones",
-    title: "Nikahnama & Heirloom Frames",
-    href: "/products/bespoke-nikahnama-heirloom-frame",
-    image: "/images/curated/nikahnama-frame.jpg",
-  },
-  {
-    eyebrow: "Seasonal Collections",
-    title: "Festive & Occasion Gifting",
-    href: "/occasions",
-    image: "/images/curated/corporate-hamper.jpg",
-  },
-  {
-    eyebrow: "Bespoke Corporate",
-    title: "Executive Gift Suites",
-    href: "/corporate",
-    image: "/images/shobdeal/corporate-gift-diary.jpg",
-  },
-  {
-    eyebrow: "Contemporary Art",
-    title: "Stories of the Soul",
-    href: "/products/stories-of-the-soul-abstract-frame",
-    image: "/images/curated/stories-of-soul.jpg",
-  },
+const UPCOMING_OCCASION_SLUGS = [
+  "new-year",
+  "ramadan",
+  "eid",
+  "pohela-boishakh",
 ];
 
-const SHOP_THE_SETUP_BLOCKS = [
-  {
-    title: "The Living Room Gallery Wall",
-    subtitle: "10-Piece Coordinated Hardwood Suite",
-    image: "/images/shobdeal/cover-gallery.jpg",
-    href: "/products/signature-ten-piece-gallery-wall",
-  },
-  {
-    title: "The Quiet Prayer Corner",
-    subtitle: "4 Qul & Surah Al-Kahf Calligraphy",
-    image: "/images/curated/islamic-calligraphy.jpg",
-    href: "/products/4-qul-sacred-calligraphy-set",
-  },
-  {
-    title: "The Console Triptych",
-    subtitle: "Artisan 3-Frame Landscape Trio",
-    image: "/images/shobdeal/gallery-trio.jpg",
-    href: "/products/artisan-living-room-gallery-trio",
-  },
-  {
-    title: "The Executive Desk Gift",
-    subtitle: "Debossed Journal & Rigid Box",
-    image: "/images/curated/corporate-hamper.jpg",
-    href: "/products/executive-brand-gift-hamper",
-  },
-  {
-    title: "The Coastal Study",
-    subtitle: "Beyond the Horizon Seascape",
-    image: "/images/shobdeal/beyond-the-horizon.jpg",
-    href: "/products/beyond-the-horizon-coastal-frame",
-  },
-];
+function pickMixedProducts(items: Product[], limit: number): Product[] {
+  if (items.length <= limit) return items;
+  const byCat = new Map<string, Product[]>();
+  for (const p of items) {
+    const bucket = byCat.get(p.categorySlug) || [];
+    bucket.push(p);
+    byCat.set(p.categorySlug, bucket);
+  }
+  const mixed: Product[] = [];
+  const queues = Array.from(byCat.values());
+  let round = 0;
+  while (mixed.length < limit) {
+    let added = false;
+    for (const q of queues) {
+      if (round < q.length) {
+        mixed.push(q[round]);
+        added = true;
+        if (mixed.length >= limit) break;
+      }
+    }
+    if (!added) break;
+    round++;
+  }
+  return mixed;
+}
 
 export default function HomePage() {
   const [products, setProducts] = useState<Product[]>([]);
+  const [categories, setCategories] = useState<Category[]>([]);
   const [loading, setLoading] = useState(true);
-  const [catPaused, setCatPaused] = useState(false);
-  const catTrackRef = useRef<HTMLDivElement>(null);
-  const arrTrackRef = useRef<HTMLDivElement>(null);
 
   const latestJournal = JOURNAL_ARTICLES[0];
   const journalRightImage =
@@ -115,47 +87,52 @@ export default function HomePage() {
       : "/images/shobdeal/cover-gallery.jpg";
 
   useEffect(() => {
-    api
-      .getProducts()
-      .then(setProducts)
-      .catch(() => setProducts([]))
+    Promise.all([
+      api.getProducts().catch(() => [] as Product[]),
+      api.getCategories().catch(() => [] as Category[]),
+    ])
+      .then(([prods, cats]) => {
+        setProducts(prods);
+        setCategories(cats);
+      })
       .finally(() => setLoading(false));
   }, []);
 
-  useEffect(() => {
-    if (catPaused) return;
-    const timer = setInterval(() => {
-      const el = catTrackRef.current;
-      if (!el) return;
-      if (el.scrollWidth <= el.clientWidth + 4) return;
-      if (el.scrollLeft + el.clientWidth >= el.scrollWidth - 8) {
-        el.scrollTo({ left: 0, behavior: "smooth" });
-      } else {
-        el.scrollBy({ left: 280, behavior: "smooth" });
-      }
-    }, 2800);
-    return () => clearInterval(timer);
-  }, [catPaused]);
+  const visibleCategories = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const p of products) {
+      counts.set(p.categorySlug, (counts.get(p.categorySlug) || 0) + 1);
+    }
+    const catBySlug = new Map(categories.map((c) => [c.slug, c]));
 
-  const scrollTrack = (
-    ref: React.RefObject<HTMLDivElement | null>,
-    dir: "left" | "right",
-    step = 360
-  ) => {
-    if (!ref.current) return;
-    ref.current.scrollBy({
-      left: dir === "left" ? -step : step,
-      behavior: "smooth",
-    });
-  };
+    return HOME_CATEGORY_DEFS.map((def) => {
+      const apiCat = catBySlug.get(def.slug);
+      return {
+        name: def.name,
+        slug: def.slug,
+        image: apiCat?.imageUrl || def.fallbackImage,
+        count: counts.get(def.slug) || 0,
+      };
+    }).filter((c) => loading || c.count > 0);
+  }, [products, categories, loading]);
+
+  const bestSellers = useMemo(() => pickMixedProducts(products, 8), [products]);
+
+  const upcomingOccasions = useMemo(
+    () =>
+      UPCOMING_OCCASION_SLUGS.map((slug) =>
+        GIFTING_OCCASIONS.find((o) => o.slug === slug)
+      ).filter((o): o is NonNullable<typeof o> => Boolean(o)),
+    []
+  );
 
   return (
     <div className="bg-[#F2EEE6] text-[#242321]">
-      {/* 01. HERO BANNER — Full-bleed Soho Home editorial campaign */}
-      <section className="relative w-full min-h-[82vh] sm:min-h-[88vh] flex items-end overflow-hidden bg-[#242321]">
+      {/* 01. HERO BANNER */}
+      <section className="relative w-full min-h-[78vh] sm:min-h-[86vh] flex items-end overflow-hidden bg-[#242321]">
         <img
           src="/images/shobdeal/cover-gallery.jpg"
-          alt="ShobDeal Curated Living Room Gallery"
+          alt="ShobDeal Curated Gifts and Wall Frames"
           className="absolute inset-0 h-full w-full object-cover object-center"
         />
         <div className="absolute inset-x-0 top-0 h-32 bg-gradient-to-b from-[#242321]/70 via-[#242321]/30 to-transparent pointer-events-none" />
@@ -163,14 +140,14 @@ export default function HomePage() {
 
         <div className="relative z-10 mx-auto max-w-2xl px-6 pb-14 sm:pb-20 text-center text-[#F2EEE6]">
           <span className="inline-block bg-[#643940] px-3.5 py-1 text-[10px] font-semibold uppercase tracking-[0.2em] text-[#F2EEE6] mb-4">
-            Seasonal Living &amp; Gifting
+            ShobDeal Dhaka
           </span>
           <h1 className="font-serif text-4xl sm:text-5xl lg:text-6xl font-normal leading-[1.08]">
-            Spaces Shaped with Quiet Craft &amp; Meaning
+            Gifts for Every Occasion
           </h1>
           <p className="mt-4 text-sm sm:text-[15px] text-[#F2EEE6]/85 max-w-xl mx-auto leading-relaxed font-light">
-            Solid wooden glass wall frames, sacred Islamic calligraphy, and
-            thoughtful gift hampers delivered across Bangladesh.
+            Handcrafted wooden glass wall frames, sacred Islamic calligraphy, and
+            curated gift hampers delivered across Bangladesh.
           </p>
           <div className="mt-7 flex flex-wrap items-center justify-center">
             <Link
@@ -183,297 +160,148 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* 02. CATEGORIES STRIP — Compact auto-sliding 1:1 square carousel */}
-      <section
-        onMouseEnter={() => setCatPaused(true)}
-        onMouseLeave={() => setCatPaused(false)}
-        onTouchStart={() => setCatPaused(true)}
-        onTouchEnd={() => setCatPaused(false)}
-        className="w-full px-4 sm:px-8 lg:px-10 pt-14 pb-8"
-      >
-        <div className="flex items-center justify-between mb-5">
-          <h2 className="text-lg sm:text-xl font-normal tracking-tight text-[#242321]">
-            Categories
-          </h2>
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() => scrollTrack(catTrackRef, "left", 280)}
-              aria-label="Scroll categories left"
-              className="h-8 w-8 border border-[#242321]/20 hover:border-[#29453F] flex items-center justify-center text-[#242321] cursor-pointer"
-            >
-              <ArrowLeft className="h-3.5 w-3.5" />
-            </button>
-            <button
-              type="button"
-              onClick={() => scrollTrack(catTrackRef, "right", 280)}
-              aria-label="Scroll categories right"
-              className="h-8 w-8 border border-[#242321]/20 hover:border-[#29453F] flex items-center justify-center text-[#242321] cursor-pointer"
-            >
-              <ArrowRight className="h-3.5 w-3.5" />
-            </button>
-          </div>
-        </div>
-
-        <div
-          ref={catTrackRef}
-          className="flex gap-5 overflow-x-auto pb-2 snap-x [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-        >
-          {CATEGORY_STRIP.map((cat) => (
-            <Link
-              key={cat.label}
-              href={cat.href}
-              className="group shrink-0 w-[220px] sm:w-[260px] lg:flex-1 lg:min-w-[260px] snap-start"
-            >
-              <div className="aspect-square w-full overflow-hidden bg-[#EAE4D8]">
-                <img
-                  src={cat.image}
-                  alt={cat.label}
-                  className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
-                />
-              </div>
-              <h3 className="mt-3 text-[15px] font-normal text-[#242321] group-hover:text-[#29453F] transition-colors">
-                {cat.label}
-              </h3>
-            </Link>
-          ))}
-        </div>
-      </section>
-
-      {/* 03. SINGLE-CATEGORY SPOTLIGHT BANNER */}
-      <section className="w-full px-4 sm:px-8 lg:px-10 py-8">
-        <div className="relative w-full min-h-[420px] sm:min-h-[540px] lg:min-h-[600px] overflow-hidden bg-[#29453F] flex items-end group">
-          <img
-            src="/images/shobdeal/4-qul-collection.jpg"
-            alt="4 Qul Sacred Calligraphy Collection"
-            className="absolute inset-0 h-full w-full object-cover transition-transform duration-1000 group-hover:scale-[1.02]"
-          />
-          <div className="absolute inset-0 bg-gradient-to-t from-[#242321]/85 via-[#242321]/25 to-transparent" />
-          <div className="relative z-10 mx-auto max-w-xl px-6 pb-12 sm:pb-16 text-center text-[#F2EEE6]">
-            <p className="text-[11px] uppercase tracking-[0.2em] text-[#F2EEE6]/80 mb-2">
-              Sacred Calligraphy Spotlight
-            </p>
-            <h2 className="font-serif text-3xl sm:text-5xl font-normal">
-              Islamic Archival Suite
+      {/* 02. SHOP BY CATEGORY — 6 Clickable Boxes (hides empty categories) */}
+      {visibleCategories.length > 0 && (
+        <section className="w-full px-4 sm:px-8 lg:px-10 pt-14 pb-10">
+          <div className="flex items-center justify-between mb-6">
+            <h2 className="font-serif text-2xl sm:text-3xl font-normal tracking-tight text-[#242321]">
+              Shop by Category
             </h2>
-            <p className="mt-3 text-xs sm:text-sm text-[#F2EEE6]/85">
-              Four matched timber frames sealed behind crystal-clear glass.
-            </p>
             <Link
-              href="/shop?category=islamic-calligraphy"
-              className="mt-5 inline-block text-xs font-semibold uppercase tracking-[0.18em] text-[#F2EEE6] underline underline-offset-8 hover:text-white"
+              href="/shop"
+              className="text-xs font-medium underline underline-offset-4 text-[#29453F] hover:text-[#242321]"
             >
-              Shop the Collection
+              Browse All
             </Link>
           </div>
-        </div>
-      </section>
 
-      {/* 04. PROMOTIONAL TILE GRID */}
-      <section className="w-full px-4 sm:px-8 lg:px-10 py-14">
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-          {PROMO_TILES.map((tile) => (
-            <Link
-              key={tile.title}
-              href={tile.href}
-              className="group block bg-[#EAE4D8] border border-[#242321]/10 overflow-hidden"
-            >
-              <div className="aspect-[4/5] w-full overflow-hidden">
-                <img
-                  src={tile.image}
-                  alt={tile.title}
-                  className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
-                />
-              </div>
-              <div className="p-5">
-                <p className="text-[10px] uppercase tracking-[0.18em] text-[#643940] font-semibold">
-                  {tile.eyebrow}
-                </p>
-                <h3 className="font-serif text-xl text-[#242321] mt-1 group-hover:text-[#29453F]">
-                  {tile.title}
-                </h3>
-                <span className="mt-2 inline-block text-xs font-medium underline underline-offset-4 text-[#29453F]">
-                  Explore
-                </span>
-              </div>
-            </Link>
-          ))}
-        </div>
-      </section>
-
-      {/* 05. SHOP THE SETUP — 5 BLOCKS (Aligned uniform 2 + 3 gallery) */}
-      <section className="w-full px-4 sm:px-8 lg:px-10 py-14 border-t border-[#242321]/12">
-        <div className="mx-auto max-w-xl text-center mb-12">
-          <p className="text-[11px] uppercase tracking-[0.2em] text-[#29453F] font-semibold">
-            Curated Living
-          </p>
-          <h2 className="font-serif text-3xl sm:text-4xl text-[#242321] mt-2">
-            Shop the Setup
-          </h2>
-          <p className="mt-2 text-xs sm:text-sm text-[#57544f]">
-            Five complete room and desk pairings styled with ShobDeal frames and
-            keepsake boxes.
-          </p>
-        </div>
-
-        {/* Row 1: 2 Equal Blocks */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-10">
-          {SHOP_THE_SETUP_BLOCKS.slice(0, 2).map((block) => (
-            <Link key={block.title} href={block.href} className="group block">
-              <div className="aspect-[4/3] w-full overflow-hidden bg-[#EAE4D8]">
-                <img
-                  src={block.image}
-                  alt={block.title}
-                  className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
-                />
-              </div>
-              <div className="mt-3 flex items-baseline justify-between gap-4">
-                <div>
-                  <h3 className="font-serif text-xl text-[#242321] group-hover:text-[#29453F] transition-colors">
-                    {block.title}
-                  </h3>
-                  <p className="text-xs text-[#57544f]">{block.subtitle}</p>
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4 sm:gap-5">
+            {visibleCategories.map((cat) => (
+              <Link
+                key={cat.slug}
+                href={`/shop?category=${cat.slug}`}
+                className="group block bg-[#EAE4D8] border border-[#242321]/10 overflow-hidden"
+              >
+                <div className="aspect-square w-full overflow-hidden">
+                  <img
+                    src={cat.image}
+                    alt={cat.name}
+                    loading="lazy"
+                    decoding="async"
+                    className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
+                  />
                 </div>
-                <span className="text-xs font-medium underline underline-offset-4 text-[#29453F] shrink-0">
-                  Shop Now
-                </span>
-              </div>
-            </Link>
-          ))}
-        </div>
-
-        {/* Row 2: 3 Equal Blocks */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          {SHOP_THE_SETUP_BLOCKS.slice(2, 5).map((block) => (
-            <Link key={block.title} href={block.href} className="group block">
-              <div className="aspect-[4/3] w-full overflow-hidden bg-[#EAE4D8]">
-                <img
-                  src={block.image}
-                  alt={block.title}
-                  className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
-                />
-              </div>
-              <div className="mt-3 flex items-baseline justify-between gap-3">
-                <div>
-                  <h3 className="font-serif text-lg text-[#242321] group-hover:text-[#29453F] transition-colors">
-                    {block.title}
+                <div className="p-3 sm:p-3.5">
+                  <h3 className="text-[13px] sm:text-[14px] font-medium text-[#242321] group-hover:text-[#29453F] transition-colors">
+                    {cat.name}
                   </h3>
-                  <p className="text-xs text-[#57544f]">{block.subtitle}</p>
                 </div>
-                <span className="text-xs font-medium underline underline-offset-4 text-[#29453F] shrink-0">
-                  Shop Now
-                </span>
-              </div>
-            </Link>
-          ))}
-        </div>
-      </section>
+              </Link>
+            ))}
+          </div>
+        </section>
+      )}
 
-      {/* 06. NEW ARRIVALS CAROUSEL */}
+      {/* 03. BEST SELLERS — 8 Mixed Real Products with Price & Add to Cart */}
       <section className="w-full px-4 sm:px-8 lg:px-10 py-14 border-t border-[#242321]/12">
-        <div className="flex items-center justify-between mb-6">
+        <div className="flex items-center justify-between mb-8">
           <div>
-            <h2 className="text-lg sm:text-xl font-normal text-[#242321]">
-              New Arrivals
+            <p className="text-[11px] uppercase tracking-[0.2em] text-[#643940] font-semibold">
+              Curated Favorites
+            </p>
+            <h2 className="font-serif text-2xl sm:text-3xl text-[#242321] mt-1">
+              Best Sellers
             </h2>
           </div>
-          <div className="flex items-center gap-3">
-            <Link
-              href="/shop?sort=newest"
-              className="text-xs font-medium underline underline-offset-4 text-[#29453F] mr-2"
-            >
-              View All
-            </Link>
-            <button
-              type="button"
-              onClick={() => scrollTrack(arrTrackRef, "left")}
-              aria-label="Previous arrivals"
-              className="h-9 w-9 border border-[#242321]/20 hover:border-[#29453F] flex items-center justify-center cursor-pointer"
-            >
-              <ArrowLeft className="h-4 w-4" />
-            </button>
-            <button
-              type="button"
-              onClick={() => scrollTrack(arrTrackRef, "right")}
-              aria-label="Next arrivals"
-              className="h-9 w-9 border border-[#242321]/20 hover:border-[#29453F] flex items-center justify-center cursor-pointer"
-            >
-              <ArrowRight className="h-4 w-4" />
-            </button>
-          </div>
+          <Link
+            href="/shop"
+            className="inline-flex items-center gap-1.5 border border-[#242321]/30 hover:border-[#29453F] hover:bg-[#29453F] hover:text-[#F2EEE6] px-5 py-2.5 text-xs font-semibold uppercase tracking-[0.16em] text-[#242321] transition-colors"
+          >
+            View All <ArrowRight className="h-3.5 w-3.5" />
+          </Link>
         </div>
 
         {loading ? (
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-5">
-            {[1, 2, 3, 4].map((n) => (
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
+            {[1, 2, 3, 4, 5, 6, 7, 8].map((n) => (
               <div key={n} className="space-y-3">
                 <div className="aspect-[4/5] bg-[#EAE4D8] animate-pulse" />
                 <div className="h-4 w-3/4 bg-[#EAE4D8] animate-pulse" />
+                <div className="h-8 w-full bg-[#EAE4D8] animate-pulse" />
               </div>
             ))}
           </div>
         ) : (
-          <div
-            ref={arrTrackRef}
-            className="flex gap-5 overflow-x-auto pb-4 snap-x [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-          >
-            {products.map((product, idx) => (
-              <div
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-x-4 gap-y-8 sm:gap-x-6">
+            {bestSellers.map((product, idx) => (
+              <ProductCard
                 key={product.id}
-                className="shrink-0 w-[235px] sm:w-[290px] snap-start"
-              >
-                <ProductCard product={product} index={idx} />
-              </div>
+                product={product}
+                index={idx}
+                showAddToCart
+              />
             ))}
           </div>
         )}
       </section>
 
-      {/* 07. EDITORIAL CTA BANNERS — 2 BLOCKS (Linking to The Journal) */}
+      {/* 04. OCCASIONS — 4 Upcoming Occasions from /occasions */}
       <section className="w-full px-4 sm:px-8 lg:px-10 py-14 border-t border-[#242321]/12">
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          <Link href="/journal/frame-buying-guide" className="group block">
-            <div className="aspect-[4/3] w-full overflow-hidden bg-[#EAE4D8]">
-              <img
-                src="/images/shobdeal/gallery-trio.jpg"
-                alt="Frame Buying Guide"
-                className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
-              />
-            </div>
-            <p className="mt-4 text-[11px] uppercase tracking-[0.18em] text-[#643940] font-semibold">
-              The Journal
+        <div className="flex items-center justify-between mb-8">
+          <div>
+            <p className="text-[11px] uppercase tracking-[0.2em] text-[#29453F] font-semibold">
+              Seasonal &amp; Milestone Gifting
             </p>
-            <h2 className="font-serif text-2xl sm:text-3xl text-[#242321] mt-1 group-hover:text-[#29453F]">
-              Frame Buying Guide: Wood Finishes &amp; Proportions
+            <h2 className="font-serif text-2xl sm:text-3xl text-[#242321] mt-1">
+              Occasions
             </h2>
-            <span className="mt-2 inline-block text-xs underline underline-offset-4 text-[#29453F]">
-              Read the Guide
-            </span>
+          </div>
+          <Link
+            href="/occasions"
+            className="inline-flex items-center gap-1.5 border border-[#242321]/30 hover:border-[#29453F] hover:bg-[#29453F] hover:text-[#F2EEE6] px-5 py-2.5 text-xs font-semibold uppercase tracking-[0.16em] text-[#242321] transition-colors"
+          >
+            View All <ArrowRight className="h-3.5 w-3.5" />
           </Link>
+        </div>
 
-          <Link href="/journal/gift-presentation-guide" className="group block">
-            <div className="aspect-[4/3] w-full overflow-hidden bg-[#EAE4D8]">
-              <img
-                src="/images/shobdeal/corporate-gift-diary.jpg"
-                alt="Gift Presentation Guide"
-                className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
-              />
-            </div>
-            <p className="mt-4 text-[11px] uppercase tracking-[0.18em] text-[#643940] font-semibold">
-              The Journal
-            </p>
-            <h2 className="font-serif text-2xl sm:text-3xl text-[#242321] mt-1 group-hover:text-[#29453F]">
-              The Art of Presentation: Ribbons &amp; Keepsake Boxes
-            </h2>
-            <span className="mt-2 inline-block text-xs underline underline-offset-4 text-[#29453F]">
-              Read the Story
-            </span>
-          </Link>
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
+          {upcomingOccasions.map((occ) => (
+            <Link
+              key={occ.slug}
+              href={occ.href}
+              className="group bg-[#EAE4D8] border border-[#242321]/12 overflow-hidden flex flex-col justify-between"
+            >
+              <div>
+                <div className="aspect-[4/3] w-full overflow-hidden">
+                  <img
+                    src={occ.imageUrl}
+                    alt={occ.name}
+                    loading="lazy"
+                    decoding="async"
+                    className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
+                  />
+                </div>
+                <div className="p-4 sm:p-5">
+                  <p className="text-[10px] uppercase tracking-[0.18em] text-[#643940] font-semibold line-clamp-1">
+                    {occ.seasonNote}
+                  </p>
+                  <h3 className="font-serif text-lg sm:text-xl text-[#242321] mt-1 group-hover:text-[#29453F]">
+                    {occ.name}
+                  </h3>
+                </div>
+              </div>
+              <div className="px-4 sm:px-5 pb-4 sm:pb-5">
+                <span className="inline-flex items-center gap-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-[#29453F] group-hover:underline">
+                  Explore <ArrowRight className="h-3 w-3" />
+                </span>
+              </div>
+            </Link>
+          ))}
         </div>
       </section>
 
-      {/* 08. CORPORATE GIFT BOX PROMOTION — Direct Link to /corporate */}
-      <section className="w-full px-4 sm:px-8 lg:px-10 pt-6 pb-10">
+      {/* 05. CORPORATE GIFTING — Current Box */}
+      <section className="w-full px-4 sm:px-8 lg:px-10 pt-6 pb-8">
         <div className="grid grid-cols-1 lg:grid-cols-2 bg-[#EAE4D8] border border-[#242321]/12 items-center">
           <div className="p-8 sm:p-14 lg:p-16 max-w-xl mx-auto lg:mx-0">
             <span className="text-[11px] uppercase tracking-[0.2em] text-[#643940] font-semibold">
@@ -510,13 +338,53 @@ export default function HomePage() {
             <img
               src="/images/curated/corporate-hamper.jpg"
               alt="ShobDeal Corporate Gift Box"
+              loading="lazy"
+              decoding="async"
               className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
             />
           </Link>
         </div>
       </section>
 
-      {/* 09. THE JOURNAL FEATURE SPLIT — Soho Home Editorial Showcase */}
+      {/* 06. BUILD YOUR OWN — Same Box Style */}
+      <section className="w-full px-4 sm:px-8 lg:px-10 pt-2 pb-10">
+        <div className="grid grid-cols-1 lg:grid-cols-2 bg-[#EAE4D8] border border-[#242321]/12 items-center">
+          <div className="p-8 sm:p-14 lg:p-16 max-w-xl mx-auto lg:mx-0">
+            <span className="text-[11px] uppercase tracking-[0.2em] text-[#643940] font-semibold">
+              Build Your Own
+            </span>
+            <h2 className="font-serif text-3xl sm:text-4xl text-[#242321] mt-2 leading-tight">
+              Create Your Own Gift
+            </h2>
+            <p className="mt-4 text-sm text-[#57544f] leading-relaxed">
+              Choose your pieces and put together a gift in your own way.
+            </p>
+            <div className="mt-7 flex flex-wrap gap-3">
+              <Link
+                href="/build-your-own"
+                className="bg-[#29453F] hover:bg-[#1e3530] text-[#F2EEE6] px-8 py-3.5 text-xs font-semibold uppercase tracking-[0.18em] transition-colors"
+              >
+                Start Building
+              </Link>
+            </div>
+          </div>
+
+          <Link
+            href="/build-your-own"
+            className="group block aspect-square lg:aspect-[5/4] w-full overflow-hidden"
+          >
+            <img
+              src="/images/shobdeal/corporate-gift-diary.jpg"
+              alt="Create Your Own Gift"
+              loading="lazy"
+              decoding="async"
+              className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
+            />
+          </Link>
+        </div>
+      </section>
+
+      {/* 07. THE JOURNAL FEATURE SPLIT — Soho Home Editorial Showcase */}
       {latestJournal && (
         <section className="w-full pt-4">
           <div className="grid grid-cols-1 lg:grid-cols-2">
@@ -537,6 +405,8 @@ export default function HomePage() {
                   <img
                     src={latestJournal.imageUrl}
                     alt={latestJournal.title}
+                    loading="lazy"
+                    decoding="async"
                     className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
                   />
                 </Link>
@@ -562,6 +432,8 @@ export default function HomePage() {
               <img
                 src={journalRightImage}
                 alt="ShobDeal Editorial Living"
+                loading="lazy"
+                decoding="async"
                 className="absolute inset-0 h-full w-full object-cover transition-transform duration-1000 group-hover:scale-[1.03]"
               />
             </Link>

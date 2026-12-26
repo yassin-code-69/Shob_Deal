@@ -164,7 +164,7 @@ export default function ProductDetailPage() {
         : ""
     }`
   );
-  const cleanPhone = (settings.whatsappNumber || "+8801711000000").replace(
+  const cleanPhone = (settings.whatsappNumber || "+8801339612617").replace(
     /[^\d]/g,
     ""
   );

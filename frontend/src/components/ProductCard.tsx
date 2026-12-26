@@ -11,6 +11,7 @@ import type { Product } from "@/types";
 interface ProductCardProps {
   product: Product;
   index?: number;
+  showAddToCart?: boolean;
 }
 
 const finishSwatchMap: Record<string, string> = {
@@ -27,7 +28,11 @@ const finishSwatchMap: Record<string, string> = {
   "All Natural Oak": "#C9A57B",
 };
 
-export function ProductCard({ product, index = 0 }: ProductCardProps) {
+export function ProductCard({
+  product,
+  index = 0,
+  showAddToCart = false,
+}: ProductCardProps) {
   const { addToCart, toggleWishlist, isInWishlist } = useStore();
   const [hovered, setHovered] = useState(false);
 
@@ -84,6 +89,8 @@ export function ProductCard({ product, index = 0 }: ProductCardProps) {
         <img
           src={primaryImg}
           alt={product.title}
+          loading="lazy"
+          decoding="async"
           className={`h-full w-full object-cover transition-all duration-700 ease-out ${
             hovered && secondaryImg !== primaryImg
               ? "opacity-0 scale-105"
@@ -94,6 +101,8 @@ export function ProductCard({ product, index = 0 }: ProductCardProps) {
           <img
             src={secondaryImg}
             alt={`${product.title} alternate view`}
+            loading="lazy"
+            decoding="async"
             className={`absolute inset-0 h-full w-full object-cover transition-all duration-700 ease-out ${
               hovered ? "opacity-100 scale-105" : "opacity-0 scale-100"
             }`}
@@ -131,15 +140,17 @@ export function ProductCard({ product, index = 0 }: ProductCardProps) {
         </div>
 
         {/* Quick Add */}
-        <button
-          type="button"
-          onClick={handleQuickAdd}
-          aria-label={`Quick add ${product.title} to bag`}
-          className="absolute bottom-3 left-3 inline-flex items-center gap-1.5 bg-[#F2EEE6]/95 hover:bg-[#29453F] text-[#242321] hover:text-[#F2EEE6] px-3 py-2 text-[11px] font-medium uppercase tracking-[0.12em] transition-all duration-300 md:opacity-0 md:translate-y-2 md:group-hover:opacity-100 md:group-hover:translate-y-0 cursor-pointer"
-        >
-          <Plus className="h-3.5 w-3.5" />
-          <span>Add to Bag</span>
-        </button>
+        {!showAddToCart && (
+          <button
+            type="button"
+            onClick={handleQuickAdd}
+            aria-label={`Quick add ${product.title} to bag`}
+            className="absolute bottom-3 left-3 inline-flex items-center gap-1.5 bg-[#F2EEE6]/95 hover:bg-[#29453F] text-[#242321] hover:text-[#F2EEE6] px-3 py-2 text-[11px] font-medium uppercase tracking-[0.12em] transition-all duration-300 md:opacity-0 md:translate-y-2 md:group-hover:opacity-100 md:group-hover:translate-y-0 cursor-pointer"
+          >
+            <Plus className="h-3.5 w-3.5" />
+            <span>Add to Bag</span>
+          </button>
+        )}
       </Link>
 
       {/* Metadata */}
@@ -195,6 +206,16 @@ export function ProductCard({ product, index = 0 }: ProductCardProps) {
             </div>
           )}
         </div>
+
+        {showAddToCart && (
+          <button
+            type="button"
+            onClick={handleQuickAdd}
+            className="mt-2.5 w-full bg-[#29453F] hover:bg-[#1e3530] text-[#F2EEE6] py-2.5 text-[11px] font-semibold uppercase tracking-[0.16em] transition-colors cursor-pointer"
+          >
+            Add to Cart
+          </button>
+        )}
       </div>
     </motion.article>
   );

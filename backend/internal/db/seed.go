@@ -45,7 +45,7 @@ func Seed(conn *DB, cfg config.Config) error {
 			"ShobDeal",
 			"Curated Wall Frames, Islamic Calligraphy & Bespoke Corporate Gifting · Nationwide Cash on Delivery",
 			"Bespoke Sizing & Brand Personalization Available for Bulk Corporate Orders →",
-			"+8801711000000",
+			"+8801339612617",
 			"info.shobdeal@gmail.com",
 			"South Banasree, Block-G, Dhaka 1219, Bangladesh",
 		)
@@ -61,12 +61,12 @@ func Seed(conn *DB, cfg config.Config) error {
 	}
 	if catCount == 0 {
 		cats := []models.Category{
-			{Name: "Islamic Calligraphy", Slug: "islamic-calligraphy", Description: "Sacred Quranic verses, 4 Qul editions & architectural Arabic art framed in solid timber.", ImageURL: "/images/shobdeal/4-qul-collection.jpg", SortOrder: 1},
-			{Name: "Wall Art & Frames", Slug: "wall-art-frames", Description: "Museum-grade prints with protective crystal-clear glass in four signature wood finishes.", ImageURL: "/images/shobdeal/beyond-the-horizon.jpg", SortOrder: 2},
-			{Name: "Nikahnama & Memory", Slug: "nikahnama-memory", Description: "Heirloom customized Nikahnamas, milestone portraits & keepsake frames crafted for gifting.", ImageURL: "/images/curated/nikahnama-frame.jpg", SortOrder: 3},
-			{Name: "Corporate & Gift Boxes", Slug: "corporate-gifting", Description: "Branded leather journals, executive gift boxes & personalized corporate suites.", ImageURL: "/images/curated/corporate-hamper.jpg", SortOrder: 4},
-			{Name: "Gallery Wall Sets", Slug: "gallery-sets", Description: "Coordinated multi-frame diptychs, trios, and full living-room wall curations.", ImageURL: "/images/shobdeal/gallery-trio.jpg", SortOrder: 5},
-			{Name: "Curated Hampers", Slug: "gift-hampers", Description: "Thoughtful satin-ribboned gift hampers ready for Eid, weddings, and housewarmings.", ImageURL: "/images/shobdeal/corporate-gift-diary.jpg", SortOrder: 6},
+			{Name: "Wedding", Slug: "wedding", Description: "Bespoke Nikahnama heirloom frames and wedding keepsake gifts crafted in Dhaka.", ImageURL: "/images/curated/nikahnama-frame.jpg", SortOrder: 1},
+			{Name: "Islamic Gifts", Slug: "islamic-gifts", Description: "Sacred Quranic calligraphy frames, 4 Qul editions, and meaningful Islamic gifts.", ImageURL: "/images/shobdeal/4-qul-collection.jpg", SortOrder: 2},
+			{Name: "Curated Hampers", Slug: "gift-hampers", Description: "Thoughtful satin-ribboned gift hampers ready for Eid, weddings, and housewarmings.", ImageURL: "/images/curated/corporate-hamper.jpg", SortOrder: 3},
+			{Name: "Home Décor & Frames", Slug: "home-decor-frames", Description: "Museum-grade prints and architectural gallery frames in four solid wood finishes.", ImageURL: "/images/shobdeal/beyond-the-horizon.jpg", SortOrder: 4},
+			{Name: "Personalized Gifts", Slug: "personalized-gifts", Description: "Custom memory photo frames, name engravings, and personalized keepsakes.", ImageURL: "/images/shobdeal/custom-memory-frame.jpg", SortOrder: 5},
+			{Name: "Housewarming", Slug: "housewarming", Description: "Coordinated multi-frame gallery trios and interior gifts for new homes.", ImageURL: "/images/shobdeal/gallery-trio.jpg", SortOrder: 6},
 		}
 		for _, c := range cats {
 			_, err := conn.Exec(
