@@ -172,6 +172,9 @@ func migratePostgres(conn *DB) error {
 		gift_wrap_fee INTEGER NOT NULL DEFAULT 60
 	);
 
+	ALTER TABLE categories ADD COLUMN IF NOT EXISTS parent_slug TEXT NOT NULL DEFAULT '';
+	ALTER TABLE products ADD COLUMN IF NOT EXISTS subcategory_slug TEXT NOT NULL DEFAULT '';
+
 	CREATE INDEX IF NOT EXISTS idx_products_category ON products(category_slug);
 	CREATE INDEX IF NOT EXISTS idx_products_subcategory ON products(subcategory_slug);
 	CREATE INDEX IF NOT EXISTS idx_categories_parent ON categories(parent_slug);
@@ -179,9 +182,6 @@ func migratePostgres(conn *DB) error {
 	CREATE INDEX IF NOT EXISTS idx_orders_code ON orders(order_code);
 	CREATE INDEX IF NOT EXISTS idx_orders_status ON orders(status);
 	CREATE INDEX IF NOT EXISTS idx_order_items_order_id ON order_items(order_id);
-
-	ALTER TABLE categories ADD COLUMN IF NOT EXISTS parent_slug TEXT NOT NULL DEFAULT '';
-	ALTER TABLE products ADD COLUMN IF NOT EXISTS subcategory_slug TEXT NOT NULL DEFAULT '';
 
 	ALTER TABLE admin_users ENABLE ROW LEVEL SECURITY;
 	ALTER TABLE categories ENABLE ROW LEVEL SECURITY;
@@ -323,6 +323,7 @@ func migrateSQLite(conn *DB) error {
 	if err := ensureSQLiteColumn(conn, "products", "subcategory_slug", "TEXT NOT NULL DEFAULT ''"); err != nil {
 		return err
 	}
+	_, _ = conn.DB.Exec(`CREATE INDEX IF NOT EXISTS idx_products_subcategory ON products(subcategory_slug); CREATE INDEX IF NOT EXISTS idx_categories_parent ON categories(parent_slug);`)
 	return nil
 }
 
