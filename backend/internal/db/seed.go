@@ -525,6 +525,15 @@ func EnsureFrontendTaxonomy(conn *DB) error {
 		{Name: "Biography & History", Slug: "biography", ParentSlug: "books", Description: "Historical narratives and inspiring biographies.", ImageURL: "/images/curated/islamic-calligraphy.jpg", SortOrder: 806},
 		{Name: "Gift Editions", Slug: "gift-editions", ParentSlug: "books", Description: "Clothbound and keepsake hardcover gift editions.", ImageURL: "/images/shobdeal/corporate-gift-diary.jpg", SortOrder: 807},
 		{Name: "Book & Gift Bundles", Slug: "bundles", ParentSlug: "books", Description: "Books paired with leather journals or wall frames.", ImageURL: "/images/shobdeal/corporate-gift-diary.jpg", SortOrder: 808},
+
+		// Corporate & Gift Boxes Sub-Categories
+		{Name: "Executive Leather Sets", Slug: "executive-leather", ParentSlug: "corporate-gifting", Description: "Debossed leather diaries, pens, and executive desk sets.", ImageURL: "/images/curated/corporate-hamper.jpg", SortOrder: 901},
+		{Name: "Branded Drinkware", Slug: "branded-drinkware", ParentSlug: "corporate-gifting", Description: "Custom corporate mugs, flasks, and ceramic sets.", ImageURL: "/images/curated/corporate-hamper.jpg", SortOrder: 902},
+		{Name: "Bulk Gift Hampers", Slug: "bulk-hampers", ParentSlug: "corporate-gifting", Description: "Scaled corporate hampers for events and annual gifting.", ImageURL: "/images/curated/corporate-hamper.jpg", SortOrder: 903},
+		{Name: "Branded Wall Frames", Slug: "branded-frames", ParentSlug: "corporate-gifting", Description: "Custom office recognition plaques and framed prints.", ImageURL: "/images/shobdeal/cover-gallery.jpg", SortOrder: 904},
+		{Name: "Client Appreciation Gifts", Slug: "client-appreciation", ParentSlug: "corporate-gifting", Description: "Curated client milestone and thank-you gift boxes.", ImageURL: "/images/shobdeal/corporate-gift-diary.jpg", SortOrder: 905},
+		{Name: "Seasonal Corporate Gifting", Slug: "seasonal-corporate", ParentSlug: "corporate-gifting", Description: "Ramadan, Eid, and New Year corporate gifting collections.", ImageURL: "/images/curated/corporate-hamper.jpg", SortOrder: 906},
+		{Name: "Custom Gift Collections", Slug: "custom-corporate", ParentSlug: "corporate-gifting", Description: "Bespoke multi-item corporate assortments with logo sleeves.", ImageURL: "/images/curated/corporate-hamper.jpg", SortOrder: 907},
 	}
 
 	insertSQL := `INSERT OR IGNORE INTO categories (name, slug, parent_slug, description, image_url, sort_order) VALUES (?, ?, ?, ?, ?, ?)`
