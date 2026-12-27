@@ -695,3 +695,160 @@ func (h *AdminHandler) uploadToCloudinary(file io.Reader, filename string) (stri
 	}
 	return parsed.SecureURL, nil
 }
+
+func (h *AdminHandler) ListJournalArticles(w http.ResponseWriter, r *http.Request) {
+	rows, err := h.DB.Query(`
+		SELECT id, slug, title, category, subcategory_label,
+		       published_date, read_time, excerpt, image_url, related_product_slug,
+		       sections_json, is_featured, is_most_read, is_published,
+		       created_at, updated_at
+		FROM journal_articles
+		ORDER BY id DESC
+	`)
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, "failed to load journal articles")
+		return
+	}
+	defer rows.Close()
+
+	var list []models.JournalArticle
+	for rows.Next() {
+		a, err := scanJournalArticle(rows)
+		if err == nil {
+			list = append(list, a)
+		}
+	}
+	if list == nil {
+		list = []models.JournalArticle{}
+	}
+	writeJSON(w, http.StatusOK, list)
+}
+
+func normalizeJournalPayload(a *models.JournalArticle) {
+	a.Title = strings.TrimSpace(a.Title)
+	if strings.TrimSpace(a.Slug) == "" {
+		a.Slug = slugify(a.Title)
+	} else {
+		a.Slug = slugify(a.Slug)
+	}
+	if strings.TrimSpace(a.Category) == "" {
+		a.Category = "Home Décor & Styling"
+	}
+	if strings.TrimSpace(a.SubcategoryLabel) == "" {
+		a.SubcategoryLabel = a.Category
+	}
+	if strings.TrimSpace(a.Date) == "" {
+		a.Date = time.Now().Format("January 2006")
+	}
+	if strings.TrimSpace(a.ReadTime) == "" {
+		a.ReadTime = "4 min read"
+	}
+	if strings.TrimSpace(a.ImageURL) == "" {
+		a.ImageURL = "/images/shobdeal/cover-gallery.jpg"
+	}
+	if a.Sections == nil {
+		a.Sections = []models.JournalSection{}
+	}
+}
+
+func boolInt(b bool) int {
+	if b {
+		return 1
+	}
+	return 0
+}
+
+func (h *AdminHandler) CreateJournalArticle(w http.ResponseWriter, r *http.Request) {
+	var a models.JournalArticle
+	if err := json.NewDecoder(r.Body).Decode(&a); err != nil {
+		writeError(w, http.StatusBadRequest, "invalid JSON payload")
+		return
+	}
+	if strings.TrimSpace(a.Title) == "" {
+		writeError(w, http.StatusBadRequest, "title is required")
+		return
+	}
+	normalizeJournalPayload(&a)
+	sectionsJSON, _ := json.Marshal(a.Sections)
+
+	id, err := h.DB.InsertID(`
+		INSERT INTO journal_articles (
+			slug, title, category, subcategory_label,
+			published_date, read_time, excerpt, image_url, related_product_slug,
+			sections_json, is_featured, is_most_read, is_published
+		) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+	`,
+		a.Slug, a.Title, a.Category, a.SubcategoryLabel,
+		a.Date, a.ReadTime, a.Excerpt, a.ImageURL, strings.TrimSpace(a.RelatedProductSlug),
+		string(sectionsJSON), boolInt(a.Featured), boolInt(a.MostRead), boolInt(a.Published),
+	)
+	if err != nil {
+		writeError(w, http.StatusBadRequest, "failed to publish journal article (slug may already exist)")
+		return
+	}
+	a.ID = id
+	writeJSON(w, http.StatusCreated, a)
+}
+
+func (h *AdminHandler) UpdateJournalArticle(w http.ResponseWriter, r *http.Request) {
+	id, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
+	if err != nil {
+		writeError(w, http.StatusBadRequest, "invalid article id")
+		return
+	}
+	var a models.JournalArticle
+	if err := json.NewDecoder(r.Body).Decode(&a); err != nil {
+		writeError(w, http.StatusBadRequest, "invalid JSON payload")
+		return
+	}
+	if strings.TrimSpace(a.Title) == "" {
+		writeError(w, http.StatusBadRequest, "title is required")
+		return
+	}
+	normalizeJournalPayload(&a)
+	sectionsJSON, _ := json.Marshal(a.Sections)
+
+	res, err := h.DB.Exec(`
+		UPDATE journal_articles SET
+			slug = ?, title = ?, category = ?, subcategory_label = ?,
+			published_date = ?, read_time = ?, excerpt = ?, image_url = ?, related_product_slug = ?,
+			sections_json = ?, is_featured = ?, is_most_read = ?, is_published = ?,
+			updated_at = CURRENT_TIMESTAMP
+		WHERE id = ?
+	`,
+		a.Slug, a.Title, a.Category, a.SubcategoryLabel,
+		a.Date, a.ReadTime, a.Excerpt, a.ImageURL, strings.TrimSpace(a.RelatedProductSlug),
+		string(sectionsJSON), boolInt(a.Featured), boolInt(a.MostRead), boolInt(a.Published),
+		id,
+	)
+	if err != nil {
+		writeError(w, http.StatusBadRequest, "failed to update journal article")
+		return
+	}
+	aff, _ := res.RowsAffected()
+	if aff == 0 {
+		writeError(w, http.StatusNotFound, "article not found")
+		return
+	}
+	a.ID = id
+	writeJSON(w, http.StatusOK, a)
+}
+
+func (h *AdminHandler) DeleteJournalArticle(w http.ResponseWriter, r *http.Request) {
+	id, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
+	if err != nil {
+		writeError(w, http.StatusBadRequest, "invalid article id")
+		return
+	}
+	res, err := h.DB.Exec(`DELETE FROM journal_articles WHERE id = ?`, id)
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, "failed to delete journal article")
+		return
+	}
+	aff, _ := res.RowsAffected()
+	if aff == 0 {
+		writeError(w, http.StatusNotFound, "article not found")
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]bool{"deleted": true})
+}

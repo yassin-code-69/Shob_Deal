@@ -442,7 +442,10 @@ func Seed(conn *DB, cfg config.Config) error {
 		}
 	}
 
-	return EnsureFrontendTaxonomy(conn)
+	if err := EnsureFrontendTaxonomy(conn); err != nil {
+		return err
+	}
+	return EnsureJournalArticles(conn)
 }
 
 // EnsureFrontendTaxonomy guarantees every category and subcategory shown on the
@@ -574,6 +577,174 @@ func EnsureFrontendTaxonomy(conn *DB) error {
 		_, _ = conn.Exec(`UPDATE products SET subcategory_slug = ? WHERE slug = ? AND COALESCE(subcategory_slug, '') = ''`, subSlug, prodSlug)
 	}
 
+	return nil
+}
+
+func EnsureJournalArticles(conn *DB) error {
+	var count int
+	if err := conn.QueryRow(`SELECT COUNT(*) FROM journal_articles`).Scan(&count); err != nil {
+		return err
+	}
+	if count > 0 {
+		return nil
+	}
+
+	// Seed oldest -> newest so ORDER BY id DESC shows the newest article first.
+	articles := []models.JournalArticle{
+		{
+			Slug: "shobdeal-catalogue", Title: "The ShobDeal Catalogue: Architectural Frames & Bespoke Editions",
+			Category: "Art & Meaning", SubcategoryLabel: "The ShobDeal Catalogue",
+			Date: "August 2026", ReadTime: "3 min read",
+			Excerpt: "An overview of our core frame dimensions, solid wood moldings, custom Nikahnamas, and corporate hampers.",
+			ImageURL: "/images/shobdeal/4-qul-collection.jpg", RelatedProductSlug: "4-qul-sacred-calligraphy-set",
+			Published: true,
+			Sections: []models.JournalSection{
+				{Heading: "Every Dimension, Tailored to Your Wall", Body: "Standard sizes span 12×10 in, 16×12 in, and 20×16 in, with custom measurements available directly through our studio desk."},
+			},
+		},
+		{
+			Slug: "customer-stories", Title: "Customer Stories: Inside Homes & Offices Styled with ShobDeal",
+			Category: "Customer Stories", SubcategoryLabel: "Customer Stories",
+			Date: "August 2026", ReadTime: "5 min read",
+			Excerpt: "Notes from Dhaka and Chattogram households on living with our 4 Qul editions, Nikahnamas, and corporate boxes.",
+			ImageURL: "/images/shobdeal/cover-gallery.jpg",
+			Published: true,
+			Sections: []models.JournalSection{
+				{Heading: "From Banani Apartments to Corporate Summits", Body: "Our clients share how framed memories and personalized satin gift boxes marked weddings, new homes, and team milestones across Bangladesh."},
+			},
+		},
+		{
+			Slug: "home-decor-styling", Title: "Home Décor & Styling: Lighting Your Gallery Wall Naturally",
+			Category: "Home Décor & Styling", SubcategoryLabel: "Home Décor & Styling",
+			Date: "September 2026", ReadTime: "4 min read",
+			Excerpt: "Placement tips for minimizing window glare on glass frames while highlighting wood grain.",
+			ImageURL: "/images/shobdeal/custom-memory-frame.jpg", RelatedProductSlug: "memory-keepsake-gift-frame",
+			Published: true,
+			Sections: []models.JournalSection{
+				{Heading: "Working with Daylight & Warm Sconces", Body: "Position protective glass frames perpendicular to tall windows and pair with warm 2700K–3000K picture lights for serene evening depth."},
+			},
+		},
+		{
+			Slug: "book-gifting-guide", Title: "Book Gifting Guide: Pairing Meaningful Reads with Keepsake Frames",
+			Category: "Gifting Guides", SubcategoryLabel: "Book Gifting Guide",
+			Date: "September 2026", ReadTime: "4 min read",
+			Excerpt: "Curating Islamic literature, personal growth, Bangla fiction, and poetry with custom bookmarks and diaries.",
+			ImageURL: "/images/curated/nikahnama-frame.jpg", RelatedProductSlug: "bespoke-nikahnama-heirloom-frame",
+			Published: true,
+			Sections: []models.JournalSection{
+				{Heading: "Gifts That Stay on the Bedside Table", Body: "Whether gifting Tafsir & Seerah volumes or Bangla literary classics, pairing a book with a monogrammed journal makes reading deeply personal."},
+			},
+		},
+		{
+			Slug: "dates-honey-guide", Title: "Dates & Honey Guide: Traditional Hospitality in Modern Packaging",
+			Category: "Gifting Guides", SubcategoryLabel: "Dates & Honey Guide",
+			Date: "September 2026", ReadTime: "3 min read",
+			Excerpt: "Selecting Premium Dates and raw organic honey for seasonal gifting boxes.",
+			ImageURL: "/images/curated/islamic-calligraphy.jpg",
+			Published: true,
+			Sections: []models.JournalSection{
+				{Heading: "Rooted in Warmth & Generosity", Body: "Combining Premium Dates and pure honey inside structured rigid boxes elevates timeless hospitality into a refined keepsake gift."},
+			},
+		},
+		{
+			Slug: "pantry-guide", Title: "Pantry Guide: Thoughtful Table Staples for Housewarmings & Eid",
+			Category: "Gifting Guides", SubcategoryLabel: "Pantry Guide",
+			Date: "October 2026", ReadTime: "4 min read",
+			Excerpt: "Composing pantry gift hampers with organic honey, dry fruits, signature spices, and artisanal tea.",
+			ImageURL: "/images/shobdeal/beyond-the-horizon.jpg", RelatedProductSlug: "beyond-the-horizon-coastal-frame",
+			Published: true,
+			Sections: []models.JournalSection{
+				{Heading: "A Gift Every Household Enjoys", Body: "Pantry hampers unite daily hospitality with thoughtful presentation—ideal for housewarmings, Ramadan, and family gatherings."},
+			},
+		},
+		{
+			Slug: "chocolate-box-guide", Title: "Chocolate Box Guide: Pairing Assortments with Occasion & Ribbon",
+			Category: "Gifting Guides", SubcategoryLabel: "Chocolate Box Guide",
+			Date: "October 2026", ReadTime: "3 min read",
+			Excerpt: "How to build balanced dark and milk chocolate gifting boxes for family milestones and corporate appreciation.",
+			ImageURL: "/images/shobdeal/corporate-gift-diary.jpg", RelatedProductSlug: "custom-leather-journal-gift-set",
+			Published: true,
+			Sections: []models.JournalSection{
+				{Heading: "Selecting Box Sizes & Personal Notes", Body: "Pair curated assortment boxes with handwritten message cards and ribbon finishes tailored to the recipient's occasion."},
+			},
+		},
+		{
+			Slug: "art-and-meaning", Title: "Art & Meaning: Why Calm Monochrome Spaces Age Gracefully",
+			Category: "Art & Meaning", SubcategoryLabel: "Art & Meaning",
+			Date: "October 2026", ReadTime: "4 min read",
+			Excerpt: "Exploring textured abstraction, maritime horizons, and why understated artwork outlasts seasonal trends.",
+			ImageURL: "/images/curated/stories-of-soul.jpg", RelatedProductSlug: "stories-of-the-soul-abstract-frame",
+			Published: true,
+			Sections: []models.JournalSection{
+				{Heading: "Visual Breathing Room", Body: "In bustling cities like Dhaka, home interiors serve as a quiet refuge. Restrained earth tones and crisp gallery matting soothe visual noise rather than competing for attention."},
+			},
+		},
+		{
+			Slug: "gift-presentation-guide", Title: "The Art of Presentation: Ribbons, Handwritten Cards & Keepsake Boxes",
+			Category: "Gifting Guides", SubcategoryLabel: "Gift Presentation Guide",
+			Date: "November 2026", ReadTime: "4 min read",
+			Excerpt: "Why the tactile moment of untying a matte ribbon box leaves an impression long after the occasion passes.",
+			ImageURL: "/images/curated/corporate-hamper.jpg", RelatedProductSlug: "executive-brand-gift-hamper",
+			Published: true,
+			Sections: []models.JournalSection{
+				{Heading: "Understated Restraint Over Flashy Packaging", Body: "We pair Chalk Ivory tissue lining, Heritage Teal or Soft Black rigid boxes, and grosgrain ribbon so every parcel feels intentional from the first touch."},
+				{Heading: "Thoughtful Price-Free Delivery", Body: "When gifting directly to a recipient's home or office, enabling our price-free packing slip and adding a personal note keeps the focus entirely on your sentiment."},
+			},
+		},
+		{
+			Slug: "islamic-calligraphy-meaning-stories", Title: "Islamic Calligraphy — Meaning & Quiet Sanctuary in Modern Homes",
+			Category: "Art & Meaning", SubcategoryLabel: "Islamic Calligraphy — Meaning & Stories",
+			Date: "November 2026", ReadTime: "6 min read",
+			Excerpt: "The spiritual resonance of the 4 Qul Surahs and Surah Al-Kahf rendered with restrained architectural typography.",
+			ImageURL: "/images/shobdeal/4-qul-collection.jpg", RelatedProductSlug: "4-qul-sacred-calligraphy-set",
+			MostRead: true, Published: true,
+			Sections: []models.JournalSection{
+				{Heading: "Protection, Remembrance & Daily Stillness", Body: "The 4 Qul collection brings together Al-Kafirun, Al-Ikhlas, Al-Falaq, and An-Nas in four balanced compositions—reminding the household of sincerity, refuge, and tawakkul every day."},
+				{Heading: "Archival Craftsmanship", Body: "Each edition is printed on 260gsm matte archival stock so letterforms remain crisp under natural daylight without harsh glare."},
+			},
+		},
+		{
+			Slug: "frame-buying-guide", Title: "Frame Buying Guide: Choosing Wood Finishes & Glass Protection",
+			Category: "Home Décor & Styling", SubcategoryLabel: "Frame Buying Guide",
+			Date: "December 2026", ReadTime: "5 min read",
+			Excerpt: "A practical reference on 12×10, 16×12, and 20×16 dimensions, solid timber finishes, and crystal glass clarity.",
+			ImageURL: "/images/shobdeal/gallery-trio.jpg", RelatedProductSlug: "artisan-living-room-gallery-trio",
+			MostRead: true, Published: true,
+			Sections: []models.JournalSection{
+				{Heading: "Selecting the Right Dimension", Body: "12×10 in fits bedside tables, study shelves, and layered console vignettes. 16×12 in works gracefully in pairs or trios, while 20×16 in anchors living room walls and executive offices."},
+				{Heading: "Natural Wood, Walnut, Black, or White", Body: "Natural Wood softens stark white plaster walls; Walnut introduces rich depth beside linen upholstery; Matte Black sharpens modern monochrome calligraphy; Crisp White creates gallery-grade lightness."},
+			},
+		},
+		{
+			Slug: "shop-the-setup", Title: "Shop the Setup: Composing a 10-Piece Architectural Wall in Dhaka",
+			Category: "Home Décor & Styling", SubcategoryLabel: "Shop the Setup",
+			Date: "December 2026", ReadTime: "4 min read",
+			Excerpt: "How to pair Natural Wood, Walnut, and Matte Black frames across a warm plaster wall without visual clutter.",
+			ImageURL: "/images/shobdeal/cover-gallery.jpg", RelatedProductSlug: "signature-ten-piece-gallery-wall",
+			Featured: true, MostRead: true, Published: true,
+			Sections: []models.JournalSection{
+				{Heading: "Anchor with Proportion Before Colour", Body: "Start by measuring roughly two-thirds of the sofa width beneath your wall. Rather than forcing identical frames into a rigid grid, mix 16×12 in and 20×16 in orientations while keeping a consistent 2.5-inch spacing margin between timber edges."},
+				{Heading: "Balancing Calligraphy with Coastal & Abstract Works", Body: "Sacred Islamic calligraphy naturally commands visual stillness. Pairing high-contrast monochrome calligraphy beside warm terracotta abstracts or tranquil seascapes lets each piece breathe while uniting the room in calm warmth."},
+			},
+		},
+	}
+
+	for _, a := range articles {
+		secBytes, _ := json.Marshal(a.Sections)
+		if _, err := conn.Exec(`
+			INSERT INTO journal_articles (
+				slug, title, category, subcategory_label,
+				published_date, read_time, excerpt, image_url, related_product_slug,
+				sections_json, is_featured, is_most_read, is_published
+			) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+		`,
+			a.Slug, a.Title, a.Category, a.SubcategoryLabel,
+			a.Date, a.ReadTime, a.Excerpt, a.ImageURL, a.RelatedProductSlug,
+			string(secBytes), boolToInt(a.Featured), boolToInt(a.MostRead), boolToInt(a.Published),
+		); err != nil {
+			return fmt.Errorf("seed journal %s: %w", a.Slug, err)
+		}
+	}
 	return nil
 }
 

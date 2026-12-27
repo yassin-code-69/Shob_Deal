@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
+  BookOpen,
   Briefcase,
   ExternalLink,
   Gift,
@@ -26,13 +27,28 @@ import type {
   Category,
   CustomInquiry,
   DashboardStats,
+  JournalArticle,
+  JournalSection,
   Order,
   Product,
   SizeOption,
   StoreSettings,
 } from "@/types";
 
-type AdminTab = "overview" | "products" | "orders" | "inquiries" | "settings";
+type AdminTab =
+  | "overview"
+  | "products"
+  | "orders"
+  | "journal"
+  | "inquiries"
+  | "settings";
+
+const JOURNAL_CATEGORY_OPTIONS = [
+  "Home Décor & Styling",
+  "Gifting Guides",
+  "Art & Meaning",
+  "Customer Stories",
+];
 
 const ORDER_STATUSES = [
   "pending",
@@ -70,7 +86,30 @@ export default function AdminDashboardPage() {
   const [orderStatusFilter, setOrderStatusFilter] = useState("all");
   const [inquiries, setInquiries] = useState<CustomInquiry[]>([]);
   const [settings, setSettings] = useState<StoreSettings | null>(null);
+  const [journalArticles, setJournalArticles] = useState<JournalArticle[]>([]);
   const [toast, setToast] = useState("");
+
+  // Journal Modal State
+  const [journalModalOpen, setJournalModalOpen] = useState(false);
+  const [editingJournal, setEditingJournal] = useState<JournalArticle | null>(
+    null
+  );
+  const [jTitle, setJTitle] = useState("");
+  const [jSlug, setJSlug] = useState("");
+  const [jCategory, setJCategory] = useState("Home Décor & Styling");
+  const [jSubLabel, setJSubLabel] = useState("");
+  const [jDate, setJDate] = useState("");
+  const [jReadTime, setJReadTime] = useState("4 min read");
+  const [jExcerpt, setJExcerpt] = useState("");
+  const [jImageURL, setJImageURL] = useState(LOCAL_GALLERY_CHOICES[0]);
+  const [jRelatedProductSlug, setJRelatedProductSlug] = useState("");
+  const [jSections, setJSections] = useState<JournalSection[]>([
+    { heading: "", body: "" },
+  ]);
+  const [jFeatured, setJFeatured] = useState(false);
+  const [jMostRead, setJMostRead] = useState(false);
+  const [jPublished, setJPublished] = useState(true);
+  const [jUploading, setJUploading] = useState(false);
 
   // Product Modal State
   const [productModalOpen, setProductModalOpen] = useState(false);
@@ -123,13 +162,14 @@ export default function AdminDashboardPage() {
   const loadAll = useCallback(
     async (authToken: string) => {
       try {
-        const [st, prods, cats, ords, inqs, sets] = await Promise.all([
+        const [st, prods, cats, ords, inqs, sets, journals] = await Promise.all([
           api.adminStats(authToken),
           api.adminProducts(authToken),
           api.getCategories(),
           api.adminOrders(authToken, orderStatusFilter),
           api.adminInquiries(authToken),
           api.getSettings(),
+          api.adminJournal(authToken),
         ]);
         setStats(st);
         setProducts(prods);
@@ -137,6 +177,7 @@ export default function AdminDashboardPage() {
         setOrders(ords);
         setInquiries(inqs);
         setSettings(sets);
+        setJournalArticles(journals);
       } catch {
         // ignore partial fetch error
       }
@@ -406,6 +447,123 @@ export default function AdminDashboardPage() {
     showToast("Storefront settings saved");
   };
 
+  const openCreateJournal = () => {
+    setEditingJournal(null);
+    setJTitle("");
+    setJSlug("");
+    setJCategory("Home Décor & Styling");
+    setJSubLabel("");
+    setJDate(
+      new Date().toLocaleDateString("en-US", { month: "long", year: "numeric" })
+    );
+    setJReadTime("4 min read");
+    setJExcerpt("");
+    setJImageURL(LOCAL_GALLERY_CHOICES[0]);
+    setJRelatedProductSlug("");
+    setJSections([{ heading: "", body: "" }]);
+    setJFeatured(false);
+    setJMostRead(false);
+    setJPublished(true);
+    setJournalModalOpen(true);
+  };
+
+  const openEditJournal = (art: JournalArticle) => {
+    setEditingJournal(art);
+    setJTitle(art.title);
+    setJSlug(art.slug);
+    setJCategory(art.category);
+    setJSubLabel(art.subcategoryLabel);
+    setJDate(art.date);
+    setJReadTime(art.readTime);
+    setJExcerpt(art.excerpt);
+    setJImageURL(art.imageUrl || LOCAL_GALLERY_CHOICES[0]);
+    setJRelatedProductSlug(art.relatedProductSlug || "");
+    setJSections(
+      art.sections && art.sections.length > 0
+        ? art.sections
+        : [{ heading: "", body: "" }]
+    );
+    setJFeatured(Boolean(art.featured));
+    setJMostRead(Boolean(art.mostRead));
+    setJPublished(art.published !== false);
+    setJournalModalOpen(true);
+  };
+
+  const handleUploadJournalImage = async (
+    e: React.ChangeEvent<HTMLInputElement>
+  ) => {
+    const file = e.target.files?.[0];
+    if (!file || !token) return;
+    setJUploading(true);
+    try {
+      const res = await api.adminUploadImage(token, file);
+      setJImageURL(res.url);
+      showToast("Cover image uploaded");
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : "Upload failed");
+    } finally {
+      setJUploading(false);
+      e.target.value = "";
+    }
+  };
+
+  const handleSaveJournal = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!token) return;
+    const payload: Partial<JournalArticle> = {
+      title: jTitle,
+      slug: jSlug,
+      category: jCategory,
+      subcategoryLabel: jSubLabel || jCategory,
+      date: jDate,
+      readTime: jReadTime,
+      excerpt: jExcerpt,
+      imageUrl: jImageURL,
+      relatedProductSlug: jRelatedProductSlug,
+      sections: jSections.filter((s) => s.heading.trim() || s.body.trim()),
+      featured: jFeatured,
+      mostRead: jMostRead,
+      published: jPublished,
+    };
+
+    try {
+      if (editingJournal?.id) {
+        await api.adminUpdateJournal(token, editingJournal.id, payload);
+        showToast("Journal article updated");
+      } else {
+        await api.adminCreateJournal(token, payload);
+        showToast(
+          jPublished ? "Journal article published" : "Draft saved"
+        );
+      }
+      setJournalModalOpen(false);
+      await loadAll(token);
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : "Failed to save article");
+    }
+  };
+
+  const handleToggleJournalPublish = async (art: JournalArticle) => {
+    if (!token || !art.id) return;
+    try {
+      await api.adminUpdateJournal(token, art.id, {
+        ...art,
+        published: !art.published,
+      });
+      showToast(art.published ? "Moved to Drafts" : "Article published live");
+      await loadAll(token);
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : "Failed to update status");
+    }
+  };
+
+  const handleDeleteJournal = async (id: number) => {
+    if (!token || !confirm("Delete this journal article permanently?")) return;
+    await api.adminDeleteJournal(token, id);
+    showToast("Journal article deleted");
+    await loadAll(token);
+  };
+
   if (loading) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-[#f6f5f2] text-xs uppercase tracking-[0.2em] text-[#5c5c58]">
@@ -438,6 +596,7 @@ export default function AdminDashboardPage() {
               { id: "overview", label: "Overview", icon: LayoutDashboard },
               { id: "products", label: "Products", icon: Package },
               { id: "orders", label: "Orders", icon: ShoppingBag },
+              { id: "journal", label: "The Journal", icon: BookOpen },
               { id: "inquiries", label: "Corporate & Custom", icon: Briefcase },
               { id: "settings", label: "Categories & Settings", icon: Settings },
             ].map((item) => {
@@ -838,7 +997,129 @@ export default function AdminDashboardPage() {
           </div>
         )}
 
-        {/* TAB 4: CORPORATE & CUSTOM INQUIRIES */}
+        {/* TAB 4: THE JOURNAL */}
+        {activeTab === "journal" && (
+          <div className="space-y-6">
+            <div className="flex flex-wrap items-center justify-between gap-4">
+              <div>
+                <h1 className="font-serif text-3xl text-[#0a0a0a]">
+                  The Journal ({journalArticles.length})
+                </h1>
+                <p className="text-xs text-[#6d6b66] mt-0.5">
+                  Publish, edit, or draft editorial stories. The latest
+                  published article automatically highlights on the Home Page.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={openCreateJournal}
+                className="inline-flex items-center gap-2 bg-[#173530] text-white px-5 py-2.5 text-xs font-semibold uppercase tracking-[0.16em] cursor-pointer"
+              >
+                <Plus className="h-4 w-4" /> Publish New Article
+              </button>
+            </div>
+
+            <div className="bg-white border border-[#e6e4df] overflow-x-auto">
+              <table className="w-full text-left text-xs">
+                <thead className="bg-[#faf9f7] text-[#5c5c58] uppercase tracking-[0.1em]">
+                  <tr>
+                    <th className="px-5 py-3">Article</th>
+                    <th className="px-5 py-3">Category</th>
+                    <th className="px-5 py-3">Date &amp; Read</th>
+                    <th className="px-5 py-3">Status</th>
+                    <th className="px-5 py-3 text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#efede8]">
+                  {journalArticles.map((art) => (
+                    <tr key={art.slug} className="hover:bg-[#faf9f7]">
+                      <td className="px-5 py-3.5">
+                        <div className="flex items-center gap-3">
+                          <img
+                            src={
+                              art.imageUrl || "/images/shobdeal/cover-gallery.jpg"
+                            }
+                            alt={art.title}
+                            className="h-12 w-16 object-cover border border-[#e6e4df] shrink-0"
+                          />
+                          <div className="max-w-md">
+                            <p className="font-medium text-[#0a0a0a] line-clamp-1">
+                              {art.title}
+                            </p>
+                            <p className="text-[11px] text-[#6d6b66] line-clamp-1">
+                              /journal/{art.slug}
+                            </p>
+                          </div>
+                        </div>
+                      </td>
+                      <td className="px-5 py-3.5 text-[#5c5c58]">
+                        <p>{art.category}</p>
+                        {art.subcategoryLabel && (
+                          <p className="text-[11px] text-[#173530]">
+                            ↳ {art.subcategoryLabel}
+                          </p>
+                        )}
+                      </td>
+                      <td className="px-5 py-3.5 text-[#5c5c58]">
+                        <p>{art.date}</p>
+                        <p className="text-[11px] text-[#6d6b66]">
+                          {art.readTime}
+                        </p>
+                      </td>
+                      <td className="px-5 py-3.5 space-x-1">
+                        <button
+                          type="button"
+                          onClick={() => handleToggleJournalPublish(art)}
+                          className={`px-2 py-0.5 text-[10px] font-semibold uppercase cursor-pointer ${
+                            art.published !== false
+                              ? "bg-[#173530] text-white"
+                              : "bg-amber-100 text-amber-800"
+                          }`}
+                        >
+                          {art.published !== false ? "Published" : "Draft"}
+                        </button>
+                        {art.featured && (
+                          <span className="bg-[#643940] text-white px-2 py-0.5 text-[10px]">
+                            Featured
+                          </span>
+                        )}
+                      </td>
+                      <td className="px-5 py-3.5 text-right space-x-2 whitespace-nowrap">
+                        {art.published !== false && (
+                          <Link
+                            href={`/journal/${art.slug}`}
+                            target="_blank"
+                            className="inline-flex items-center gap-1 border border-[#dcdad4] px-2.5 py-1.5 hover:border-[#0a0a0a]"
+                          >
+                            <ExternalLink className="h-3 w-3" /> View
+                          </Link>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => openEditJournal(art)}
+                          className="inline-flex items-center gap-1 border border-[#dcdad4] px-2.5 py-1.5 hover:border-[#0a0a0a] cursor-pointer"
+                        >
+                          <Edit3 className="h-3 w-3" /> Edit
+                        </button>
+                        {art.id && (
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteJournal(art.id!)}
+                            className="inline-flex items-center gap-1 border border-red-200 text-red-600 px-2.5 py-1.5 hover:bg-red-50 cursor-pointer"
+                          >
+                            <Trash2 className="h-3 w-3" />
+                          </button>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        )}
+
+        {/* TAB 5: CORPORATE & CUSTOM INQUIRIES */}
         {activeTab === "inquiries" && (
           <div className="space-y-6">
             <div>
@@ -1641,6 +1922,283 @@ export default function AdminDashboardPage() {
                   className="bg-[#173530] text-white px-6 py-2.5 font-semibold uppercase tracking-[0.16em] cursor-pointer"
                 >
                   {editingProduct ? "Update Edition" : "Create Edition"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Journal Create / Edit Modal */}
+      {journalModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 overflow-y-auto">
+          <div className="bg-white w-full max-w-2xl border border-[#e6e4df] shadow-2xl max-h-[90vh] overflow-y-auto">
+            <div className="flex items-center justify-between px-6 py-4 border-b border-[#e6e4df]">
+              <h2 className="font-serif text-2xl text-[#0a0a0a]">
+                {editingJournal ? "Edit Journal Article" : "Publish New Article"}
+              </h2>
+              <button
+                type="button"
+                onClick={() => setJournalModalOpen(false)}
+                className="p-1 text-[#5c5c58] cursor-pointer"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+
+            <form onSubmit={handleSaveJournal} className="p-6 space-y-4 text-xs">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-[#5c5c58] mb-1">
+                    Article Title *
+                  </label>
+                  <input
+                    required
+                    type="text"
+                    value={jTitle}
+                    onChange={(e) => setJTitle(e.target.value)}
+                    placeholder="e.g., How to Style Islamic Calligraphy in Living Spaces"
+                    className="w-full border border-[#dcdad4] px-3 py-2"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[#5c5c58] mb-1">
+                    URL Slug (auto if empty)
+                  </label>
+                  <input
+                    type="text"
+                    value={jSlug}
+                    onChange={(e) => setJSlug(e.target.value)}
+                    placeholder="style-islamic-calligraphy"
+                    className="w-full border border-[#dcdad4] px-3 py-2"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div>
+                  <label className="block text-[#5c5c58] mb-1">
+                    Journal Category *
+                  </label>
+                  <select
+                    value={jCategory}
+                    onChange={(e) => setJCategory(e.target.value)}
+                    className="w-full border border-[#dcdad4] px-3 py-2 bg-white"
+                  >
+                    {JOURNAL_CATEGORY_OPTIONS.map((cat) => (
+                      <option key={cat} value={cat}>
+                        {cat}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-[#5c5c58] mb-1">
+                    Sub-Category / Guide Label
+                  </label>
+                  <input
+                    type="text"
+                    value={jSubLabel}
+                    onChange={(e) => setJSubLabel(e.target.value)}
+                    placeholder="e.g., Frame Buying Guide"
+                    className="w-full border border-[#dcdad4] px-3 py-2"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[#5c5c58] mb-1">
+                    Publish Date &amp; Read Time
+                  </label>
+                  <div className="flex gap-2">
+                    <input
+                      type="text"
+                      value={jDate}
+                      onChange={(e) => setJDate(e.target.value)}
+                      placeholder="December 2026"
+                      className="w-1/2 border border-[#dcdad4] px-2.5 py-2"
+                    />
+                    <input
+                      type="text"
+                      value={jReadTime}
+                      onChange={(e) => setJReadTime(e.target.value)}
+                      placeholder="4 min read"
+                      className="w-1/2 border border-[#dcdad4] px-2.5 py-2"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              {/* Cover Image Upload */}
+              <div className="space-y-2">
+                <label className="block text-[#5c5c58]">
+                  Cover Image (URL, Studio Preset, or Upload to Cloudinary)
+                </label>
+                <div className="flex gap-2 items-center">
+                  {jImageURL && (
+                    <img
+                      src={jImageURL}
+                      alt="Cover preview"
+                      className="h-10 w-14 object-cover border border-[#dcdad4] shrink-0 bg-[#faf9f7]"
+                    />
+                  )}
+                  <input
+                    type="text"
+                    value={jImageURL}
+                    onChange={(e) => setJImageURL(e.target.value)}
+                    className="flex-1 border border-[#dcdad4] px-3 py-2"
+                  />
+                  <label className="inline-flex items-center gap-1.5 border border-[#173530] text-[#173530] px-3 py-2 font-semibold cursor-pointer shrink-0">
+                    <Upload className="h-3.5 w-3.5" />
+                    {jUploading ? "Uploading..." : "Upload"}
+                    <input
+                      type="file"
+                      accept="image/*"
+                      onChange={handleUploadJournalImage}
+                      className="hidden"
+                    />
+                  </label>
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-[#5c5c58] mb-1">
+                  Short Excerpt (shown on Home Page &amp; Journal cards)
+                </label>
+                <textarea
+                  rows={2}
+                  value={jExcerpt}
+                  onChange={(e) => setJExcerpt(e.target.value)}
+                  placeholder="1-2 concise sentences summarizing this article..."
+                  className="w-full border border-[#dcdad4] px-3 py-2"
+                />
+              </div>
+
+              {/* Dynamic Article Body Sections */}
+              <div className="space-y-2.5">
+                <div className="flex items-center justify-between">
+                  <label className="text-[#5c5c58] font-medium">
+                    Article Sections
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setJSections([...jSections, { heading: "", body: "" }])
+                    }
+                    className="text-[#173530] font-semibold underline cursor-pointer"
+                  >
+                    + Add Section
+                  </button>
+                </div>
+                {jSections.map((sec, idx) => (
+                  <div
+                    key={idx}
+                    className="border border-[#e6e4df] bg-[#faf9f7] p-3 space-y-2"
+                  >
+                    <div className="flex items-center gap-2">
+                      <input
+                        type="text"
+                        value={sec.heading}
+                        onChange={(e) => {
+                          const copy = [...jSections];
+                          copy[idx].heading = e.target.value;
+                          setJSections(copy);
+                        }}
+                        placeholder={`Section ${idx + 1} Heading`}
+                        className="flex-1 border border-[#dcdad4] bg-white px-3 py-1.5"
+                      />
+                      {jSections.length > 1 && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setJSections(
+                              jSections.filter((_, i) => i !== idx)
+                            )
+                          }
+                          className="text-red-600 text-[11px] hover:underline cursor-pointer"
+                        >
+                          Remove
+                        </button>
+                      )}
+                    </div>
+                    <textarea
+                      rows={3}
+                      value={sec.body}
+                      onChange={(e) => {
+                        const copy = [...jSections];
+                        copy[idx].body = e.target.value;
+                        setJSections(copy);
+                      }}
+                      placeholder="Write paragraph content..."
+                      className="w-full border border-[#dcdad4] bg-white px-3 py-1.5"
+                    />
+                  </div>
+                ))}
+              </div>
+
+              <div>
+                <label className="block text-[#5c5c58] mb-1">
+                  Linked Product Edition (Optional CTA at bottom of article)
+                </label>
+                <select
+                  value={jRelatedProductSlug}
+                  onChange={(e) => setJRelatedProductSlug(e.target.value)}
+                  className="w-full border border-[#dcdad4] px-3 py-2 bg-white"
+                >
+                  <option value="">-- No linked product --</option>
+                  {products.map((prod) => (
+                    <option key={prod.slug} value={prod.slug}>
+                      {prod.title}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="flex flex-wrap gap-6 pt-1">
+                <label className="flex items-center gap-2 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={jPublished}
+                    onChange={(e) => setJPublished(e.target.checked)}
+                    className="accent-[#173530]"
+                  />
+                  Publish Live on Website
+                </label>
+                <label className="flex items-center gap-2 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={jFeatured}
+                    onChange={(e) => setJFeatured(e.target.checked)}
+                    className="accent-[#173530]"
+                  />
+                  Featured Story
+                </label>
+                <label className="flex items-center gap-2 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={jMostRead}
+                    onChange={(e) => setJMostRead(e.target.checked)}
+                    className="accent-[#173530]"
+                  />
+                  Show in Most Read
+                </label>
+              </div>
+
+              <div className="pt-4 border-t border-[#efede8] flex justify-end gap-3">
+                <button
+                  type="button"
+                  onClick={() => setJournalModalOpen(false)}
+                  className="border border-[#dcdad4] px-5 py-2.5 cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="bg-[#173530] text-white px-6 py-2.5 font-semibold uppercase tracking-[0.16em] cursor-pointer"
+                >
+                  {editingJournal
+                    ? "Update Article"
+                    : jPublished
+                    ? "Publish Article"
+                    : "Save Draft"}
                 </button>
               </div>
             </form>

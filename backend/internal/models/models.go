@@ -126,3 +126,27 @@ type DashboardStats struct {
 	StatusBreakdown   map[string]int `json:"statusBreakdown"`
 	RecentOrders      []Order        `json:"recentOrders"`
 }
+
+type JournalSection struct {
+	Heading string `json:"heading"`
+	Body    string `json:"body"`
+}
+
+type JournalArticle struct {
+	ID                 int64            `json:"id"`
+	Slug               string           `json:"slug"`
+	Title              string           `json:"title"`
+	Category           string           `json:"category"`
+	SubcategoryLabel   string           `json:"subcategoryLabel"`
+	Date               string           `json:"date"`
+	ReadTime           string           `json:"readTime"`
+	Excerpt            string           `json:"excerpt"`
+	ImageURL           string           `json:"imageUrl"`
+	RelatedProductSlug string           `json:"relatedProductSlug,omitempty"`
+	Featured           bool             `json:"featured"`
+	MostRead           bool             `json:"mostRead"`
+	Published          bool             `json:"published"`
+	Sections           []JournalSection `json:"sections"`
+	CreatedAt          string           `json:"createdAt,omitempty"`
+	UpdatedAt          string           `json:"updatedAt,omitempty"`
+}

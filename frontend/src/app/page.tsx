@@ -7,7 +7,7 @@ import { api } from "@/lib/api";
 import { JOURNAL_ARTICLES } from "@/data/journal";
 import { GIFTING_OCCASIONS } from "@/data/navigation";
 import { ProductCard } from "@/components/ProductCard";
-import type { Category, Product } from "@/types";
+import type { Category, JournalArticle, Product } from "@/types";
 
 const HOME_CATEGORY_DEFS = [
   {
@@ -78,9 +78,12 @@ function pickMixedProducts(items: Product[], limit: number): Product[] {
 export default function HomePage() {
   const [products, setProducts] = useState<Product[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
+  const [journalArticles, setJournalArticles] = useState<JournalArticle[]>(
+    JOURNAL_ARTICLES
+  );
   const [loading, setLoading] = useState(true);
 
-  const latestJournal = JOURNAL_ARTICLES[0];
+  const latestJournal = journalArticles[0] || JOURNAL_ARTICLES[0];
   const journalRightImage =
     latestJournal?.imageUrl === "/images/shobdeal/cover-gallery.jpg"
       ? "/images/shobdeal/gallery-trio.jpg"
@@ -90,10 +93,14 @@ export default function HomePage() {
     Promise.all([
       api.getProducts().catch(() => [] as Product[]),
       api.getCategories().catch(() => [] as Category[]),
+      api.getJournal().catch(() => [] as JournalArticle[]),
     ])
-      .then(([prods, cats]) => {
+      .then(([prods, cats, journals]) => {
         setProducts(prods);
         setCategories(cats);
+        if (journals && journals.length > 0) {
+          setJournalArticles(journals);
+        }
       })
       .finally(() => setLoading(false));
   }, []);

@@ -475,3 +475,98 @@ func (h *PublicHandler) CreateInquiry(w http.ResponseWriter, r *http.Request) {
 	req.Status = "new"
 	writeJSON(w, http.StatusCreated, req)
 }
+
+func (h *PublicHandler) ListJournalArticles(w http.ResponseWriter, r *http.Request) {
+	q := r.URL.Query()
+	category := strings.TrimSpace(q.Get("category"))
+	search := strings.TrimSpace(q.Get("search"))
+
+	query := `
+		SELECT id, slug, title, category, subcategory_label,
+		       published_date, read_time, excerpt, image_url, related_product_slug,
+		       sections_json, is_featured, is_most_read, is_published,
+		       created_at, updated_at
+		FROM journal_articles
+		WHERE is_published = 1
+	`
+	var args []interface{}
+	if category != "" && category != "All" {
+		query += ` AND category = ?`
+		args = append(args, category)
+	}
+	if search != "" {
+		like := "%" + search + "%"
+		query += ` AND (LOWER(title) LIKE LOWER(?) OR LOWER(excerpt) LIKE LOWER(?) OR LOWER(subcategory_label) LIKE LOWER(?))`
+		args = append(args, like, like, like)
+	}
+	query += ` ORDER BY id DESC`
+
+	rows, err := h.DB.Query(query, args...)
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, "failed to load journal articles")
+		return
+	}
+	defer rows.Close()
+
+	var list []models.JournalArticle
+	for rows.Next() {
+		a, err := scanJournalArticle(rows)
+		if err == nil {
+			list = append(list, a)
+		}
+	}
+	if list == nil {
+		list = []models.JournalArticle{}
+	}
+	writeJSON(w, http.StatusOK, list)
+}
+
+func (h *PublicHandler) GetJournalArticle(w http.ResponseWriter, r *http.Request) {
+	slug := r.PathValue("slug")
+	row := h.DB.QueryRow(`
+		SELECT id, slug, title, category, subcategory_label,
+		       published_date, read_time, excerpt, image_url, related_product_slug,
+		       sections_json, is_featured, is_most_read, is_published,
+		       created_at, updated_at
+		FROM journal_articles
+		WHERE slug = ? AND is_published = 1
+	`, slug)
+
+	article, err := scanJournalArticle(row)
+	if err == sql.ErrNoRows {
+		writeError(w, http.StatusNotFound, "article not found")
+		return
+	}
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, "failed to load article")
+		return
+	}
+
+	relRows, err := h.DB.Query(`
+		SELECT id, slug, title, category, subcategory_label,
+		       published_date, read_time, excerpt, image_url, related_product_slug,
+		       sections_json, is_featured, is_most_read, is_published,
+		       created_at, updated_at
+		FROM journal_articles
+		WHERE is_published = 1 AND slug != ?
+		ORDER BY id DESC
+		LIMIT 3
+	`, slug)
+	var related []models.JournalArticle
+	if err == nil {
+		defer relRows.Close()
+		for relRows.Next() {
+			if ra, err := scanJournalArticle(relRows); err == nil {
+				related = append(related, ra)
+			}
+		}
+	}
+	if related == nil {
+		related = []models.JournalArticle{}
+	}
+
+	writeJSON(w, http.StatusOK, map[string]interface{}{
+		"article": article,
+		"related": related,
+	})
+}

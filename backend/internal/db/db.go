@@ -172,6 +172,25 @@ func migratePostgres(conn *DB) error {
 		gift_wrap_fee INTEGER NOT NULL DEFAULT 60
 	);
 
+	CREATE TABLE IF NOT EXISTS journal_articles (
+		id BIGSERIAL PRIMARY KEY,
+		slug TEXT UNIQUE NOT NULL,
+		title TEXT NOT NULL,
+		category TEXT NOT NULL DEFAULT 'Home Décor & Styling',
+		subcategory_label TEXT NOT NULL DEFAULT '',
+		published_date TEXT NOT NULL DEFAULT '',
+		read_time TEXT NOT NULL DEFAULT '4 min read',
+		excerpt TEXT NOT NULL DEFAULT '',
+		image_url TEXT NOT NULL DEFAULT '',
+		related_product_slug TEXT NOT NULL DEFAULT '',
+		sections_json TEXT NOT NULL DEFAULT '[]',
+		is_featured INTEGER NOT NULL DEFAULT 0,
+		is_most_read INTEGER NOT NULL DEFAULT 0,
+		is_published INTEGER NOT NULL DEFAULT 1,
+		created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
+		updated_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
+	);
+
 	ALTER TABLE categories ADD COLUMN IF NOT EXISTS parent_slug TEXT NOT NULL DEFAULT '';
 	ALTER TABLE products ADD COLUMN IF NOT EXISTS subcategory_slug TEXT NOT NULL DEFAULT '';
 
@@ -182,6 +201,7 @@ func migratePostgres(conn *DB) error {
 	CREATE INDEX IF NOT EXISTS idx_orders_code ON orders(order_code);
 	CREATE INDEX IF NOT EXISTS idx_orders_status ON orders(status);
 	CREATE INDEX IF NOT EXISTS idx_order_items_order_id ON order_items(order_id);
+	CREATE INDEX IF NOT EXISTS idx_journal_published ON journal_articles(is_published);
 
 	ALTER TABLE admin_users ENABLE ROW LEVEL SECURITY;
 	ALTER TABLE categories ENABLE ROW LEVEL SECURITY;
@@ -190,6 +210,7 @@ func migratePostgres(conn *DB) error {
 	ALTER TABLE order_items ENABLE ROW LEVEL SECURITY;
 	ALTER TABLE custom_inquiries ENABLE ROW LEVEL SECURITY;
 	ALTER TABLE store_settings ENABLE ROW LEVEL SECURITY;
+	ALTER TABLE journal_articles ENABLE ROW LEVEL SECURITY;
 	`
 	_, err := conn.DB.Exec(schema)
 	return err
@@ -307,11 +328,31 @@ func migrateSQLite(conn *DB) error {
 		gift_wrap_fee INTEGER NOT NULL DEFAULT 60
 	);
 
+	CREATE TABLE IF NOT EXISTS journal_articles (
+		id INTEGER PRIMARY KEY AUTOINCREMENT,
+		slug TEXT UNIQUE NOT NULL,
+		title TEXT NOT NULL,
+		category TEXT NOT NULL DEFAULT 'Home Décor & Styling',
+		subcategory_label TEXT NOT NULL DEFAULT '',
+		published_date TEXT NOT NULL DEFAULT '',
+		read_time TEXT NOT NULL DEFAULT '4 min read',
+		excerpt TEXT NOT NULL DEFAULT '',
+		image_url TEXT NOT NULL DEFAULT '',
+		related_product_slug TEXT NOT NULL DEFAULT '',
+		sections_json TEXT NOT NULL DEFAULT '[]',
+		is_featured INTEGER NOT NULL DEFAULT 0,
+		is_most_read INTEGER NOT NULL DEFAULT 0,
+		is_published INTEGER NOT NULL DEFAULT 1,
+		created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+		updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
+	);
+
 	CREATE INDEX IF NOT EXISTS idx_products_category ON products(category_slug);
 	CREATE INDEX IF NOT EXISTS idx_products_active ON products(is_active);
 	CREATE INDEX IF NOT EXISTS idx_orders_code ON orders(order_code);
 	CREATE INDEX IF NOT EXISTS idx_orders_status ON orders(status);
 	CREATE INDEX IF NOT EXISTS idx_order_items_order_id ON order_items(order_id);
+	CREATE INDEX IF NOT EXISTS idx_journal_published ON journal_articles(is_published);
 	`
 	_, err := conn.DB.Exec(schema)
 	if err != nil {

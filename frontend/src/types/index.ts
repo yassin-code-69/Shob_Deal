@@ -145,3 +145,27 @@ export interface DashboardStats {
   statusBreakdown: Record<string, number>;
   recentOrders: Order[];
 }
+
+export interface JournalSection {
+  heading: string;
+  body: string;
+}
+
+export interface JournalArticle {
+  id?: number;
+  slug: string;
+  title: string;
+  category: string;
+  subcategoryLabel: string;
+  date: string;
+  readTime: string;
+  excerpt: string;
+  imageUrl: string;
+  relatedProductSlug?: string;
+  featured?: boolean;
+  mostRead?: boolean;
+  published?: boolean;
+  sections: JournalSection[];
+  createdAt?: string;
+  updatedAt?: string;
+}

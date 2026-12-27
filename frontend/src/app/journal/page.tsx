@@ -1,8 +1,9 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { ArrowRight, BookOpen, Search } from "lucide-react";
+import { api } from "@/lib/api";
 import { JOURNAL_ARTICLES, type JournalArticle } from "@/data/journal";
 
 const JOURNAL_CATS = [
@@ -14,31 +15,34 @@ const JOURNAL_CATS = [
 ] as const;
 
 export default function JournalPage() {
+  const [articles, setArticles] = useState<JournalArticle[]>(JOURNAL_ARTICLES);
   const [selectedCat, setSelectedCat] = useState<string>("All");
   const [query, setQuery] = useState("");
 
-  const featured =
-    JOURNAL_ARTICLES.find((a) => a.featured) || JOURNAL_ARTICLES[0];
-  const latest = JOURNAL_ARTICLES.slice(0, 4);
-  const living = JOURNAL_ARTICLES.filter(
-    (a) => a.category === "Home Décor & Styling"
-  );
-  const gifting = JOURNAL_ARTICLES.filter(
-    (a) => a.category === "Gifting Guides"
-  );
-  const guides = JOURNAL_ARTICLES.filter((a) =>
+  useEffect(() => {
+    api
+      .getJournal()
+      .then((res) => {
+        if (res && res.length > 0) {
+          setArticles(res as JournalArticle[]);
+        }
+      })
+      .catch(() => {});
+  }, []);
+
+  const featured = articles.find((a) => a.featured) || articles[0];
+  const latest = articles.slice(0, 4);
+  const living = articles.filter((a) => a.category === "Home Décor & Styling");
+  const gifting = articles.filter((a) => a.category === "Gifting Guides");
+  const guides = articles.filter((a) =>
     a.subcategoryLabel.toLowerCase().includes("guide")
   );
-  const inspiration = JOURNAL_ARTICLES.filter(
-    (a) => a.category === "Art & Meaning"
-  );
-  const stories = JOURNAL_ARTICLES.filter(
-    (a) => a.category === "Customer Stories"
-  );
-  const mostRead = JOURNAL_ARTICLES.filter((a) => a.mostRead);
+  const inspiration = articles.filter((a) => a.category === "Art & Meaning");
+  const stories = articles.filter((a) => a.category === "Customer Stories");
+  const mostRead = articles.filter((a) => a.mostRead);
 
   const filteredAll = useMemo(() => {
-    return JOURNAL_ARTICLES.filter((a) => {
+    return articles.filter((a) => {
       const catMatch = selectedCat === "All" || a.category === selectedCat;
       const q = query.trim().toLowerCase();
       const qMatch =
@@ -48,7 +52,7 @@ export default function JournalPage() {
         a.subcategoryLabel.toLowerCase().includes(q);
       return catMatch && qMatch;
     });
-  }, [selectedCat, query]);
+  }, [articles, selectedCat, query]);
 
   return (
     <div className="bg-[#F2EEE6] text-[#242321]">

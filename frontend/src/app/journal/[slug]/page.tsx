@@ -1,14 +1,50 @@
 "use client";
 
-import React from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { ArrowLeft, ArrowRight, Share2 } from "lucide-react";
-import { JOURNAL_ARTICLES } from "@/data/journal";
+import { api } from "@/lib/api";
+import { JOURNAL_ARTICLES, type JournalArticle } from "@/data/journal";
 
 export default function JournalArticlePage() {
   const params = useParams<{ slug: string }>();
-  const article = JOURNAL_ARTICLES.find((a) => a.slug === params?.slug);
+  const slug = params?.slug || "";
+
+  const fallbackArticle =
+    JOURNAL_ARTICLES.find((a) => a.slug === slug) || null;
+  const fallbackRelated = JOURNAL_ARTICLES.filter((a) => a.slug !== slug).slice(
+    0,
+    3
+  );
+
+  const [article, setArticle] = useState<JournalArticle | null>(
+    fallbackArticle
+  );
+  const [related, setRelated] = useState<JournalArticle[]>(fallbackRelated);
+  const [loading, setLoading] = useState(!fallbackArticle);
+
+  useEffect(() => {
+    if (!slug) return;
+    api
+      .getJournalBySlug(slug)
+      .then((res) => {
+        setArticle(res.article as JournalArticle);
+        setRelated((res.related || []) as JournalArticle[]);
+      })
+      .catch(() => {
+        // fallback already set if present in static defaults
+      })
+      .finally(() => setLoading(false));
+  }, [slug]);
+
+  if (loading && !article) {
+    return (
+      <div className="mx-auto max-w-xl px-4 py-24 text-center text-xs uppercase tracking-[0.2em] text-[#57544f]">
+        Loading Article...
+      </div>
+    );
+  }
 
   if (!article) {
     return (
@@ -25,11 +61,6 @@ export default function JournalArticlePage() {
       </div>
     );
   }
-
-  const related = JOURNAL_ARTICLES.filter((a) => a.slug !== article.slug).slice(
-    0,
-    3
-  );
 
   const handleShare = () => {
     if (typeof navigator !== "undefined" && navigator.share) {

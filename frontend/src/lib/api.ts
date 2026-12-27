@@ -3,6 +3,7 @@ import type {
   Category,
   CustomInquiry,
   DashboardStats,
+  JournalArticle,
   Order,
   Product,
   StoreSettings,
@@ -76,6 +77,18 @@ export const api = {
   getProductBySlug: (slug: string) =>
     request<{ product: Product; related: Product[] }>(
       `/api/products/${encodeURIComponent(slug)}`
+    ),
+  getJournal: (params?: { category?: string; search?: string }) => {
+    const qs = new URLSearchParams();
+    if (params?.category && params.category !== "All")
+      qs.set("category", params.category);
+    if (params?.search) qs.set("search", params.search);
+    const query = qs.toString() ? `?${qs.toString()}` : "";
+    return request<JournalArticle[]>(`/api/journal${query}`);
+  },
+  getJournalBySlug: (slug: string) =>
+    request<{ article: JournalArticle; related: JournalArticle[] }>(
+      `/api/journal/${encodeURIComponent(slug)}`
     ),
   createOrder: (payload: {
     customerName: string;
@@ -211,4 +224,28 @@ export const api = {
       token
     );
   },
+  adminJournal: (token: string) =>
+    request<JournalArticle[]>("/api/admin/journal", {}, token),
+  adminCreateJournal: (token: string, data: Partial<JournalArticle>) =>
+    request<JournalArticle>(
+      "/api/admin/journal",
+      { method: "POST", body: JSON.stringify(data) },
+      token
+    ),
+  adminUpdateJournal: (
+    token: string,
+    id: number,
+    data: Partial<JournalArticle>
+  ) =>
+    request<JournalArticle>(
+      `/api/admin/journal/${id}`,
+      { method: "PUT", body: JSON.stringify(data) },
+      token
+    ),
+  adminDeleteJournal: (token: string, id: number) =>
+    request<{ deleted: boolean }>(
+      `/api/admin/journal/${id}`,
+      { method: "DELETE" },
+      token
+    ),
 };

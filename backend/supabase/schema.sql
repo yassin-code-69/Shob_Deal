@@ -111,11 +111,33 @@ CREATE TABLE IF NOT EXISTS store_settings (
 	gift_wrap_fee INTEGER NOT NULL DEFAULT 60
 );
 
+CREATE TABLE IF NOT EXISTS journal_articles (
+	id BIGSERIAL PRIMARY KEY,
+	slug TEXT UNIQUE NOT NULL,
+	title TEXT NOT NULL,
+	category TEXT NOT NULL DEFAULT 'Home Décor & Styling',
+	subcategory_label TEXT NOT NULL DEFAULT '',
+	published_date TEXT NOT NULL DEFAULT '',
+	read_time TEXT NOT NULL DEFAULT '4 min read',
+	excerpt TEXT NOT NULL DEFAULT '',
+	image_url TEXT NOT NULL DEFAULT '',
+	related_product_slug TEXT NOT NULL DEFAULT '',
+	sections_json TEXT NOT NULL DEFAULT '[]',
+	is_featured INTEGER NOT NULL DEFAULT 0,
+	is_most_read INTEGER NOT NULL DEFAULT 0,
+	is_published INTEGER NOT NULL DEFAULT 1,
+	created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+	updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
 CREATE INDEX IF NOT EXISTS idx_products_category ON products(category_slug);
+CREATE INDEX IF NOT EXISTS idx_products_subcategory ON products(subcategory_slug);
+CREATE INDEX IF NOT EXISTS idx_categories_parent ON categories(parent_slug);
 CREATE INDEX IF NOT EXISTS idx_products_active ON products(is_active);
 CREATE INDEX IF NOT EXISTS idx_orders_code ON orders(order_code);
 CREATE INDEX IF NOT EXISTS idx_orders_status ON orders(status);
 CREATE INDEX IF NOT EXISTS idx_order_items_order_id ON order_items(order_id);
+CREATE INDEX IF NOT EXISTS idx_journal_published ON journal_articles(is_published);
 
 -- Lock down all tables via RLS; the Go backend connects via privileged Postgres URI (DATABASE_URL).
 ALTER TABLE admin_users ENABLE ROW LEVEL SECURITY;
@@ -125,8 +147,10 @@ ALTER TABLE orders ENABLE ROW LEVEL SECURITY;
 ALTER TABLE order_items ENABLE ROW LEVEL SECURITY;
 ALTER TABLE custom_inquiries ENABLE ROW LEVEL SECURITY;
 ALTER TABLE store_settings ENABLE ROW LEVEL SECURITY;
+ALTER TABLE journal_articles ENABLE ROW LEVEL SECURITY;
 
 -- Public read-only access for catalog & store settings if ever accessed via Data API.
 CREATE POLICY "Public read categories" ON categories FOR SELECT TO anon, authenticated USING (true);
 CREATE POLICY "Public read active products" ON products FOR SELECT TO anon, authenticated USING (is_active = 1);
 CREATE POLICY "Public read store settings" ON store_settings FOR SELECT TO anon, authenticated USING (true);
+CREATE POLICY "Public read published journal" ON journal_articles FOR SELECT TO anon, authenticated USING (is_published = 1);

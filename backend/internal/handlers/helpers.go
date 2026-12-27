@@ -110,3 +110,30 @@ func loadOrderItems(conn *db.DB, orderID int64) ([]models.OrderItem, error) {
 	}
 	return items, nil
 }
+
+func scanJournalArticle(rows interface {
+	Scan(dest ...interface{}) error
+}) (models.JournalArticle, error) {
+	var a models.JournalArticle
+	var sectionsJSON string
+	var featInt, mostReadInt, pubInt int
+
+	err := rows.Scan(
+		&a.ID, &a.Slug, &a.Title, &a.Category, &a.SubcategoryLabel,
+		&a.Date, &a.ReadTime, &a.Excerpt, &a.ImageURL, &a.RelatedProductSlug,
+		&sectionsJSON, &featInt, &mostReadInt, &pubInt,
+		&a.CreatedAt, &a.UpdatedAt,
+	)
+	if err != nil {
+		return a, err
+	}
+
+	a.Featured = featInt == 1
+	a.MostRead = mostReadInt == 1
+	a.Published = pubInt == 1
+	_ = json.Unmarshal([]byte(sectionsJSON), &a.Sections)
+	if a.Sections == nil {
+		a.Sections = []models.JournalSection{}
+	}
+	return a, nil
+}
