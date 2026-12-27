@@ -75,6 +75,7 @@ func migratePostgres(conn *DB) error {
 		id BIGSERIAL PRIMARY KEY,
 		name TEXT NOT NULL,
 		slug TEXT UNIQUE NOT NULL,
+		parent_slug TEXT NOT NULL DEFAULT '',
 		description TEXT NOT NULL DEFAULT '',
 		image_url TEXT NOT NULL DEFAULT '',
 		sort_order INTEGER NOT NULL DEFAULT 0,
@@ -87,6 +88,7 @@ func migratePostgres(conn *DB) error {
 		slug TEXT UNIQUE NOT NULL,
 		sku TEXT NOT NULL,
 		category_slug TEXT NOT NULL,
+		subcategory_slug TEXT NOT NULL DEFAULT '',
 		subtitle TEXT NOT NULL DEFAULT '',
 		description TEXT NOT NULL DEFAULT '',
 		base_price INTEGER NOT NULL,
@@ -171,10 +173,15 @@ func migratePostgres(conn *DB) error {
 	);
 
 	CREATE INDEX IF NOT EXISTS idx_products_category ON products(category_slug);
+	CREATE INDEX IF NOT EXISTS idx_products_subcategory ON products(subcategory_slug);
+	CREATE INDEX IF NOT EXISTS idx_categories_parent ON categories(parent_slug);
 	CREATE INDEX IF NOT EXISTS idx_products_active ON products(is_active);
 	CREATE INDEX IF NOT EXISTS idx_orders_code ON orders(order_code);
 	CREATE INDEX IF NOT EXISTS idx_orders_status ON orders(status);
 	CREATE INDEX IF NOT EXISTS idx_order_items_order_id ON order_items(order_id);
+
+	ALTER TABLE categories ADD COLUMN IF NOT EXISTS parent_slug TEXT NOT NULL DEFAULT '';
+	ALTER TABLE products ADD COLUMN IF NOT EXISTS subcategory_slug TEXT NOT NULL DEFAULT '';
 
 	ALTER TABLE admin_users ENABLE ROW LEVEL SECURITY;
 	ALTER TABLE categories ENABLE ROW LEVEL SECURITY;
@@ -203,6 +210,7 @@ func migrateSQLite(conn *DB) error {
 		id INTEGER PRIMARY KEY AUTOINCREMENT,
 		name TEXT NOT NULL,
 		slug TEXT UNIQUE NOT NULL,
+		parent_slug TEXT NOT NULL DEFAULT '',
 		description TEXT NOT NULL DEFAULT '',
 		image_url TEXT NOT NULL DEFAULT '',
 		sort_order INTEGER NOT NULL DEFAULT 0,
@@ -215,6 +223,7 @@ func migrateSQLite(conn *DB) error {
 		slug TEXT UNIQUE NOT NULL,
 		sku TEXT NOT NULL,
 		category_slug TEXT NOT NULL,
+		subcategory_slug TEXT NOT NULL DEFAULT '',
 		subtitle TEXT NOT NULL DEFAULT '',
 		description TEXT NOT NULL DEFAULT '',
 		base_price INTEGER NOT NULL,
@@ -305,5 +314,36 @@ func migrateSQLite(conn *DB) error {
 	CREATE INDEX IF NOT EXISTS idx_order_items_order_id ON order_items(order_id);
 	`
 	_, err := conn.DB.Exec(schema)
+	if err != nil {
+		return err
+	}
+	if err := ensureSQLiteColumn(conn, "categories", "parent_slug", "TEXT NOT NULL DEFAULT ''"); err != nil {
+		return err
+	}
+	if err := ensureSQLiteColumn(conn, "products", "subcategory_slug", "TEXT NOT NULL DEFAULT ''"); err != nil {
+		return err
+	}
+	return nil
+}
+
+func ensureSQLiteColumn(conn *DB, table, column, def string) error {
+	rows, err := conn.DB.Query(fmt.Sprintf("PRAGMA table_info(%s)", table))
+	if err != nil {
+		return err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var cid int
+		var name, ctype string
+		var notnull int
+		var dflt sql.NullString
+		var pk int
+		if err := rows.Scan(&cid, &name, &ctype, &notnull, &dflt, &pk); err == nil {
+			if name == column {
+				return nil
+			}
+		}
+	}
+	_, err = conn.DB.Exec(fmt.Sprintf("ALTER TABLE %s ADD COLUMN %s %s", table, column, def))
 	return err
 }

@@ -17,16 +17,17 @@ const SEGMENT_TO_CATEGORY_SLUGS: Record<string, string[]> = {
     "wedding",
     "personalized-gifts",
     "housewarming",
+    "wooden-engraved",
     "islamic-calligraphy",
     "wall-art-frames",
     "nikahnama-memory",
     "gallery-sets",
   ],
   "gift-hampers": ["gift-hampers", "personalized-gifts", "nikahnama-memory"],
-  "wooden-engraved": ["gift-hampers", "personalized-gifts"],
-  chocolates: [],
-  pantry: [],
-  books: [],
+  "wooden-engraved": ["wooden-engraved", "gift-hampers", "personalized-gifts"],
+  chocolates: ["chocolates"],
+  pantry: ["pantry"],
+  books: ["books"],
   sale: [],
 };
 
@@ -44,6 +45,7 @@ function ShopContent() {
 
   const initialCat = searchParams.get("category") || "all";
   const initialSeg = searchParams.get("segment") || "";
+  const initialSub = searchParams.get("sub") || "";
   const initialSearch = searchParams.get("search") || "";
   const initialSale = searchParams.get("sale") === "true";
   const initialSort = searchParams.get("sort") || "featured";
@@ -52,6 +54,7 @@ function ShopContent() {
   const [products, setProducts] = useState<Product[]>([]);
   const [selectedSeg, setSelectedSeg] = useState(initialSeg);
   const [selectedCat, setSelectedCat] = useState(initialCat);
+  const [selectedSub, setSelectedSub] = useState(initialSub);
   const [searchTerm, setSearchTerm] = useState(initialSearch);
   const [sortBy, setSortBy] = useState(initialSort);
   const [onlySale, setOnlySale] = useState(initialSale);
@@ -60,6 +63,7 @@ function ShopContent() {
   useEffect(() => {
     setSelectedCat(searchParams.get("category") || "all");
     setSelectedSeg(searchParams.get("segment") || "");
+    setSelectedSub(searchParams.get("sub") || "");
     setSearchTerm(searchParams.get("search") || "");
     setOnlySale(searchParams.get("sale") === "true");
     setSortBy(searchParams.get("sort") || "featured");
@@ -76,34 +80,39 @@ function ShopContent() {
       .getProducts({
         category:
           selectedCat !== "all" && !aliasSlugs ? selectedCat : undefined,
+        sub: selectedSub || undefined,
         search: searchTerm,
         sale: onlySale,
         sort: sortBy,
       })
       .then((res) => {
+        let filtered = res;
         if (aliasSlugs) {
-          setProducts(res.filter((p) => aliasSlugs.includes(p.categorySlug)));
-        } else if (selectedSeg && selectedCat === "all") {
+          filtered = filtered.filter((p) =>
+            aliasSlugs.includes(p.categorySlug)
+          );
+        } else if (selectedSeg && selectedCat === "all" && !selectedSub) {
           const allowed = SEGMENT_TO_CATEGORY_SLUGS[selectedSeg];
           if (selectedSeg === "new-in") {
-            setProducts(res);
+            filtered = res;
           } else if (allowed && allowed.length > 0) {
-            setProducts(res.filter((p) => allowed.includes(p.categorySlug)));
+            filtered = filtered.filter((p) =>
+              allowed.includes(p.categorySlug)
+            );
           } else if (allowed && allowed.length === 0) {
-            setProducts([]);
-          } else {
-            setProducts(res);
+            filtered = [];
           }
-        } else {
-          setProducts(res);
         }
+        setProducts(filtered);
       })
       .catch(() => setProducts([]))
       .finally(() => setLoading(false));
-  }, [selectedCat, selectedSeg, searchTerm, sortBy, onlySale]);
+  }, [selectedCat, selectedSeg, selectedSub, searchTerm, sortBy, onlySale]);
 
   const activeSegment = SHOP_SEGMENTS.find((s) => s.id === selectedSeg);
+  const activeSubcategory = categories.find((c) => c.slug === selectedSub);
   const pageTitle =
+    activeSubcategory?.name ||
     activeSegment?.label ||
     (onlySale
       ? "Seasonal Sale"
@@ -114,6 +123,7 @@ function ShopContent() {
   const handleSegmentSelect = (segId: string) => {
     setSelectedSeg(segId);
     setSelectedCat("all");
+    setSelectedSub("");
     if (segId === "build-your-own") {
       router.push("/build-your-own");
       return;

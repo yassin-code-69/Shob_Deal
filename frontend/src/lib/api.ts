@@ -56,6 +56,7 @@ export const api = {
   getCategories: () => request<Category[]>("/api/categories"),
   getProducts: (params?: {
     category?: string;
+    sub?: string;
     search?: string;
     featured?: boolean;
     sale?: boolean;
@@ -64,6 +65,7 @@ export const api = {
     const qs = new URLSearchParams();
     if (params?.category && params.category !== "all")
       qs.set("category", params.category);
+    if (params?.sub) qs.set("sub", params.sub);
     if (params?.search) qs.set("search", params.search);
     if (params?.featured) qs.set("featured", "true");
     if (params?.sale) qs.set("sale", "true");

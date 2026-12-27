@@ -78,7 +78,8 @@ export default function AdminDashboardPage() {
   const [pTitle, setPTitle] = useState("");
   const [pSlug, setPSlug] = useState("");
   const [pSKU, setPSKU] = useState("");
-  const [pCategory, setPCategory] = useState("wall-art-frames");
+  const [pCategory, setPCategory] = useState("home-decor-frames");
+  const [pSubcategory, setPSubcategory] = useState("");
   const [pSubtitle, setPSubtitle] = useState("");
   const [pDescription, setPDescription] = useState("");
   const [pBasePrice, setPBasePrice] = useState(1450);
@@ -102,6 +103,7 @@ export default function AdminDashboardPage() {
 
   // Category Form State
   const [newCatName, setNewCatName] = useState("");
+  const [newCatParent, setNewCatParent] = useState("");
   const [newCatDesc, setNewCatDesc] = useState("");
   const [newCatImage, setNewCatImage] = useState(LOCAL_GALLERY_CHOICES[0]);
   const [catUploading, setCatUploading] = useState(false);
@@ -177,7 +179,9 @@ export default function AdminDashboardPage() {
     setPTitle("");
     setPSlug("");
     setPSKU("");
-    setPCategory(categories[0]?.slug || "wall-art-frames");
+    const mainCats = categories.filter((c) => !c.parentSlug);
+    setPCategory(mainCats[0]?.slug || categories[0]?.slug || "home-decor-frames");
+    setPSubcategory("");
     setPSubtitle("");
     setPDescription("");
     setPBasePrice(1450);
@@ -207,6 +211,7 @@ export default function AdminDashboardPage() {
     setPSlug(prod.slug);
     setPSKU(prod.sku);
     setPCategory(prod.categorySlug);
+    setPSubcategory(prod.subcategorySlug || "");
     setPSubtitle(prod.subtitle);
     setPDescription(prod.description);
     setPBasePrice(prod.basePrice);
@@ -236,6 +241,7 @@ export default function AdminDashboardPage() {
       slug: pSlug,
       sku: pSKU,
       categorySlug: pCategory,
+      subcategorySlug: pSubcategory,
       subtitle: pSubtitle,
       description: pDescription,
       basePrice: Number(pBasePrice),
@@ -380,14 +386,16 @@ export default function AdminDashboardPage() {
     if (!token || !newCatName.trim()) return;
     await api.adminCreateCategory(token, {
       name: newCatName,
+      parentSlug: newCatParent,
       description: newCatDesc,
       imageUrl: newCatImage || LOCAL_GALLERY_CHOICES[0],
       sortOrder: categories.length + 1,
     });
     setNewCatName("");
+    setNewCatParent("");
     setNewCatDesc("");
     setNewCatImage(LOCAL_GALLERY_CHOICES[0]);
-    showToast("Category added");
+    showToast(newCatParent ? "Sub-category added" : "Category added");
     await loadAll(token);
   };
 
@@ -660,7 +668,12 @@ export default function AdminDashboardPage() {
                         </div>
                       </td>
                       <td className="px-5 py-3.5 text-[#5c5c58]">
-                        {p.categoryName || p.categorySlug}
+                        <p>{p.categoryName || p.categorySlug}</p>
+                        {p.subcategoryName && (
+                          <p className="text-[11px] text-[#173530] mt-0.5">
+                            ↳ {p.subcategoryName}
+                          </p>
+                        )}
                       </td>
                       <td className="px-5 py-3.5 font-semibold">
                         {formatBDT(p.basePrice)}
@@ -895,9 +908,25 @@ export default function AdminDashboardPage() {
                     type="text"
                     value={newCatName}
                     onChange={(e) => setNewCatName(e.target.value)}
-                    placeholder="New category name"
+                    placeholder="New category or sub-category name"
                     className="w-full border border-[#dcdad4] px-3 py-2 text-xs"
                   />
+                  <select
+                    value={newCatParent}
+                    onChange={(e) => setNewCatParent(e.target.value)}
+                    className="w-full border border-[#dcdad4] px-3 py-2 text-xs bg-white"
+                  >
+                    <option value="">
+                      Main Category (No Parent)
+                    </option>
+                    {categories
+                      .filter((c) => !c.parentSlug)
+                      .map((mc) => (
+                        <option key={mc.slug} value={mc.slug}>
+                          Sub-category under: {mc.name}
+                        </option>
+                      ))}
+                  </select>
                   <input
                     type="text"
                     value={newCatDesc}
@@ -928,34 +957,84 @@ export default function AdminDashboardPage() {
                     type="submit"
                     className="w-full bg-[#173530] text-white py-2.5 text-xs font-semibold uppercase tracking-[0.16em] cursor-pointer"
                   >
-                    Add Category
+                    {newCatParent ? "Add Sub-Category" : "Add Main Category"}
                   </button>
                 </form>
 
-                <div className="divide-y divide-[#efede8] pt-2">
-                  {categories.map((cat) => (
-                    <div
-                      key={cat.id}
-                      className="py-2.5 flex items-center justify-between text-xs"
-                    >
-                      <div>
-                        <p className="font-medium text-[#0a0a0a]">{cat.name}</p>
-                        <p className="text-[11px] text-[#6d6b66]">{cat.slug}</p>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={async () => {
-                          if (!token) return;
-                          await api.adminDeleteCategory(token, cat.id);
-                          showToast("Category removed");
-                          await loadAll(token);
-                        }}
-                        className="text-red-600 hover:underline text-[11px] cursor-pointer"
-                      >
-                        Delete
-                      </button>
-                    </div>
-                  ))}
+                <div className="divide-y divide-[#efede8] pt-2 max-h-[540px] overflow-y-auto pr-1">
+                  {categories
+                    .filter((c) => !c.parentSlug)
+                    .map((mainCat) => {
+                      const children = categories.filter(
+                        (sub) => sub.parentSlug === mainCat.slug
+                      );
+                      return (
+                        <div key={mainCat.id} className="py-3 space-y-2">
+                          <div className="flex items-center justify-between text-xs">
+                            <div>
+                              <p className="font-semibold text-[#0a0a0a]">
+                                {mainCat.name}
+                                {children.length > 0 && (
+                                  <span className="ml-1.5 text-[10px] font-normal text-[#173530]">
+                                    ({children.length} sub)
+                                  </span>
+                                )}
+                              </p>
+                              <p className="text-[11px] text-[#6d6b66]">
+                                {mainCat.slug}
+                              </p>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={async () => {
+                                if (!token) return;
+                                await api.adminDeleteCategory(token, mainCat.id);
+                                showToast("Category removed");
+                                await loadAll(token);
+                              }}
+                              className="text-red-600 hover:underline text-[11px] cursor-pointer"
+                            >
+                              Delete
+                            </button>
+                          </div>
+
+                          {children.length > 0 && (
+                            <div className="pl-4 border-l-2 border-[#e6e4df] space-y-1.5">
+                              {children.map((sub) => (
+                                <div
+                                  key={sub.id}
+                                  className="flex items-center justify-between text-[11px] py-0.5"
+                                >
+                                  <div>
+                                    <span className="font-medium text-[#242321]">
+                                      {sub.name}
+                                    </span>
+                                    <span className="ml-1.5 text-[10px] text-[#6d6b66]">
+                                      ({sub.slug})
+                                    </span>
+                                  </div>
+                                  <button
+                                    type="button"
+                                    onClick={async () => {
+                                      if (!token) return;
+                                      await api.adminDeleteCategory(
+                                        token,
+                                        sub.id
+                                      );
+                                      showToast("Sub-category removed");
+                                      await loadAll(token);
+                                    }}
+                                    className="text-red-600 hover:underline text-[10px] cursor-pointer"
+                                  >
+                                    Delete
+                                  </button>
+                                </div>
+                              ))}
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })}
                 </div>
               </div>
             </div>
@@ -1214,7 +1293,7 @@ export default function AdminDashboardPage() {
             </div>
 
             <form onSubmit={handleSaveProduct} className="p-6 space-y-4 text-xs">
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 <div>
                   <label className="block text-[#5c5c58] mb-1">Title *</label>
                   <input
@@ -1227,18 +1306,61 @@ export default function AdminDashboardPage() {
                 </div>
                 <div>
                   <label className="block text-[#5c5c58] mb-1">
-                    Category *
+                    Main Category *
                   </label>
                   <select
                     value={pCategory}
-                    onChange={(e) => setPCategory(e.target.value)}
+                    onChange={(e) => {
+                      setPCategory(e.target.value);
+                      setPSubcategory("");
+                    }}
                     className="w-full border border-[#dcdad4] px-3 py-2 bg-white"
                   >
-                    {categories.map((c) => (
-                      <option key={c.slug} value={c.slug}>
-                        {c.name}
-                      </option>
-                    ))}
+                    {categories
+                      .filter((c) => !c.parentSlug)
+                      .map((c) => (
+                        <option key={c.slug} value={c.slug}>
+                          {c.name}
+                        </option>
+                      ))}
+                    {pCategory &&
+                      !categories.some(
+                        (c) => !c.parentSlug && c.slug === pCategory
+                      ) && (
+                        <option value={pCategory}>{pCategory}</option>
+                      )}
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-[#5c5c58] mb-1">
+                    Sub-Category
+                  </label>
+                  <select
+                    value={pSubcategory}
+                    onChange={(e) => setPSubcategory(e.target.value)}
+                    className="w-full border border-[#dcdad4] px-3 py-2 bg-white"
+                  >
+                    <option value="">-- Optional Sub-Category --</option>
+                    {categories.some((c) => c.parentSlug === pCategory) && (
+                      <optgroup label="Matching Sub-Categories">
+                        {categories
+                          .filter((c) => c.parentSlug === pCategory)
+                          .map((sub) => (
+                            <option key={sub.slug} value={sub.slug}>
+                              {sub.name}
+                            </option>
+                          ))}
+                      </optgroup>
+                    )}
+                    <optgroup label="All Sub-Categories">
+                      {categories
+                        .filter((c) => c.parentSlug && c.parentSlug !== pCategory)
+                        .map((sub) => (
+                          <option key={sub.slug} value={sub.slug}>
+                            {sub.name} ({sub.parentSlug})
+                          </option>
+                        ))}
+                    </optgroup>
                   </select>
                 </div>
               </div>

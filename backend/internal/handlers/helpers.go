@@ -49,11 +49,11 @@ func scanProduct(rows interface {
 	var featInt, customInt, activeInt int
 
 	err := rows.Scan(
-		&p.ID, &p.Title, &p.Slug, &p.SKU, &p.CategorySlug,
+		&p.ID, &p.Title, &p.Slug, &p.SKU, &p.CategorySlug, &p.SubcategorySlug,
 		&p.Subtitle, &p.Description, &p.BasePrice, &p.CompareAtPrice, &p.Badge,
 		&imgsJSON, &finishesJSON, &sizesJSON, &specsJSON,
 		&p.Stock, &featInt, &customInt, &activeInt,
-		&p.CreatedAt, &p.UpdatedAt, &p.CategoryName,
+		&p.CreatedAt, &p.UpdatedAt, &p.CategoryName, &p.SubcategoryName,
 	)
 	if err != nil {
 		return p, err

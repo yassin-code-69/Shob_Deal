@@ -39,8 +39,9 @@ func (h *PublicHandler) GetSettings(w http.ResponseWriter, r *http.Request) {
 
 func (h *PublicHandler) ListCategories(w http.ResponseWriter, r *http.Request) {
 	rows, err := h.DB.Query(`
-		SELECT id, name, slug, description, image_url, sort_order, created_at
-		FROM categories ORDER BY sort_order ASC, id ASC
+		SELECT id, name, slug, COALESCE(parent_slug, ''), description, image_url, sort_order, created_at
+		FROM categories
+		ORDER BY (CASE WHEN COALESCE(parent_slug, '') = '' THEN 0 ELSE 1 END) ASC, sort_order ASC, id ASC
 	`)
 	if err != nil {
 		writeError(w, http.StatusInternalServerError, "failed to query categories")
@@ -51,7 +52,7 @@ func (h *PublicHandler) ListCategories(w http.ResponseWriter, r *http.Request) {
 	var list []models.Category
 	for rows.Next() {
 		var c models.Category
-		if err := rows.Scan(&c.ID, &c.Name, &c.Slug, &c.Description, &c.ImageURL, &c.SortOrder, &c.CreatedAt); err != nil {
+		if err := rows.Scan(&c.ID, &c.Name, &c.Slug, &c.ParentSlug, &c.Description, &c.ImageURL, &c.SortOrder, &c.CreatedAt); err != nil {
 			writeError(w, http.StatusInternalServerError, "failed to scan category")
 			return
 		}
@@ -66,26 +67,35 @@ func (h *PublicHandler) ListCategories(w http.ResponseWriter, r *http.Request) {
 func (h *PublicHandler) ListProducts(w http.ResponseWriter, r *http.Request) {
 	q := r.URL.Query()
 	category := strings.TrimSpace(q.Get("category"))
+	subcategory := strings.TrimSpace(q.Get("sub"))
+	if subcategory == "" {
+		subcategory = strings.TrimSpace(q.Get("subcategory"))
+	}
 	search := strings.TrimSpace(q.Get("search"))
 	featured := q.Get("featured")
 	sale := q.Get("sale")
 	sortParam := q.Get("sort")
 
 	query := `
-		SELECT p.id, p.title, p.slug, p.sku, p.category_slug,
+		SELECT p.id, p.title, p.slug, p.sku, p.category_slug, COALESCE(p.subcategory_slug, ''),
 		       p.subtitle, p.description, p.base_price, p.compare_at_price, p.badge,
 		       p.images_json, p.finishes_json, p.sizes_json, p.specs_json,
 		       p.stock, p.is_featured, p.is_customizable, p.is_active,
-		       p.created_at, p.updated_at, COALESCE(c.name, '')
+		       p.created_at, p.updated_at, COALESCE(c.name, ''), COALESCE(sc.name, '')
 		FROM products p
 		LEFT JOIN categories c ON c.slug = p.category_slug
+		LEFT JOIN categories sc ON sc.slug = p.subcategory_slug
 		WHERE p.is_active = 1
 	`
 	var args []interface{}
 
 	if category != "" && category != "all" {
-		query += ` AND p.category_slug = ?`
-		args = append(args, category)
+		query += ` AND (p.category_slug = ? OR p.subcategory_slug = ? OR p.category_slug IN (SELECT slug FROM categories WHERE parent_slug = ?))`
+		args = append(args, category, category, category)
+	}
+	if subcategory != "" {
+		query += ` AND (p.subcategory_slug = ? OR p.category_slug = ?)`
+		args = append(args, subcategory, subcategory)
 	}
 	if featured == "true" || featured == "1" {
 		query += ` AND p.is_featured = 1`
@@ -135,13 +145,14 @@ func (h *PublicHandler) ListProducts(w http.ResponseWriter, r *http.Request) {
 func (h *PublicHandler) GetProduct(w http.ResponseWriter, r *http.Request) {
 	slug := r.PathValue("slug")
 	row := h.DB.QueryRow(`
-		SELECT p.id, p.title, p.slug, p.sku, p.category_slug,
+		SELECT p.id, p.title, p.slug, p.sku, p.category_slug, COALESCE(p.subcategory_slug, ''),
 		       p.subtitle, p.description, p.base_price, p.compare_at_price, p.badge,
 		       p.images_json, p.finishes_json, p.sizes_json, p.specs_json,
 		       p.stock, p.is_featured, p.is_customizable, p.is_active,
-		       p.created_at, p.updated_at, COALESCE(c.name, '')
+		       p.created_at, p.updated_at, COALESCE(c.name, ''), COALESCE(sc.name, '')
 		FROM products p
 		LEFT JOIN categories c ON c.slug = p.category_slug
+		LEFT JOIN categories sc ON sc.slug = p.subcategory_slug
 		WHERE p.slug = ? AND p.is_active = 1
 	`, slug)
 
@@ -157,13 +168,14 @@ func (h *PublicHandler) GetProduct(w http.ResponseWriter, r *http.Request) {
 
 	// Fetch up to 4 related products
 	relRows, err := h.DB.Query(`
-		SELECT p.id, p.title, p.slug, p.sku, p.category_slug,
+		SELECT p.id, p.title, p.slug, p.sku, p.category_slug, COALESCE(p.subcategory_slug, ''),
 		       p.subtitle, p.description, p.base_price, p.compare_at_price, p.badge,
 		       p.images_json, p.finishes_json, p.sizes_json, p.specs_json,
 		       p.stock, p.is_featured, p.is_customizable, p.is_active,
-		       p.created_at, p.updated_at, COALESCE(c.name, '')
+		       p.created_at, p.updated_at, COALESCE(c.name, ''), COALESCE(sc.name, '')
 		FROM products p
 		LEFT JOIN categories c ON c.slug = p.category_slug
+		LEFT JOIN categories sc ON sc.slug = p.subcategory_slug
 		WHERE p.is_active = 1 AND p.slug != ?
 		ORDER BY (p.category_slug = ?) DESC, p.is_featured DESC, p.id ASC
 		LIMIT 4

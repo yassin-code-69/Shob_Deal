@@ -7,6 +7,7 @@ export interface Category {
   id: number;
   name: string;
   slug: string;
+  parentSlug?: string;
   description: string;
   imageUrl: string;
   sortOrder: number;
@@ -20,6 +21,8 @@ export interface Product {
   sku: string;
   categorySlug: string;
   categoryName?: string;
+  subcategorySlug?: string;
+  subcategoryName?: string;
   subtitle: string;
   description: string;
   basePrice: number;

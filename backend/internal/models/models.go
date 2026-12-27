@@ -4,6 +4,7 @@ type Category struct {
 	ID          int64  `json:"id"`
 	Name        string `json:"name"`
 	Slug        string `json:"slug"`
+	ParentSlug  string `json:"parentSlug"`
 	Description string `json:"description"`
 	ImageURL    string `json:"imageUrl"`
 	SortOrder   int    `json:"sortOrder"`
@@ -16,13 +17,15 @@ type SizeOption struct {
 }
 
 type Product struct {
-	ID             int64        `json:"id"`
-	Title          string       `json:"title"`
-	Slug           string       `json:"slug"`
-	SKU            string       `json:"sku"`
-	CategorySlug   string       `json:"categorySlug"`
-	CategoryName   string       `json:"categoryName,omitempty"`
-	Subtitle       string       `json:"subtitle"`
+	ID              int64        `json:"id"`
+	Title           string       `json:"title"`
+	Slug            string       `json:"slug"`
+	SKU             string       `json:"sku"`
+	CategorySlug    string       `json:"categorySlug"`
+	CategoryName    string       `json:"categoryName,omitempty"`
+	SubcategorySlug string       `json:"subcategorySlug"`
+	SubcategoryName string       `json:"subcategoryName,omitempty"`
+	Subtitle        string       `json:"subtitle"`
 	Description    string       `json:"description"`
 	BasePrice      int          `json:"basePrice"`
 	CompareAtPrice int          `json:"compareAtPrice"`

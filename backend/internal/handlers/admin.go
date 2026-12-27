@@ -199,13 +199,14 @@ func (h *AdminHandler) DashboardStats(w http.ResponseWriter, r *http.Request) {
 
 func (h *AdminHandler) ListProducts(w http.ResponseWriter, r *http.Request) {
 	rows, err := h.DB.Query(`
-		SELECT p.id, p.title, p.slug, p.sku, p.category_slug,
+		SELECT p.id, p.title, p.slug, p.sku, p.category_slug, COALESCE(p.subcategory_slug, ''),
 		       p.subtitle, p.description, p.base_price, p.compare_at_price, p.badge,
 		       p.images_json, p.finishes_json, p.sizes_json, p.specs_json,
 		       p.stock, p.is_featured, p.is_customizable, p.is_active,
-		       p.created_at, p.updated_at, COALESCE(c.name, '')
+		       p.created_at, p.updated_at, COALESCE(c.name, ''), COALESCE(sc.name, '')
 		FROM products p
 		LEFT JOIN categories c ON c.slug = p.category_slug
+		LEFT JOIN categories sc ON sc.slug = p.subcategory_slug
 		ORDER BY p.id DESC
 	`)
 	if err != nil {
@@ -272,13 +273,13 @@ func (h *AdminHandler) CreateProduct(w http.ResponseWriter, r *http.Request) {
 
 	id, err := h.DB.InsertID(`
 		INSERT INTO products (
-			title, slug, sku, category_slug, subtitle, description,
+			title, slug, sku, category_slug, subcategory_slug, subtitle, description,
 			base_price, compare_at_price, badge,
 			images_json, finishes_json, sizes_json, specs_json,
 			stock, is_featured, is_customizable, is_active
-		) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+		) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 	`,
-		p.Title, p.Slug, p.SKU, p.CategorySlug, p.Subtitle, p.Description,
+		p.Title, p.Slug, p.SKU, p.CategorySlug, strings.TrimSpace(p.SubcategorySlug), p.Subtitle, p.Description,
 		p.BasePrice, p.CompareAtPrice, p.Badge,
 		string(imgs), string(finishes), string(sizes), string(specs),
 		p.Stock, feat, custom, active,
@@ -334,14 +335,14 @@ func (h *AdminHandler) UpdateProduct(w http.ResponseWriter, r *http.Request) {
 
 	res, err := h.DB.Exec(`
 		UPDATE products SET
-			title = ?, slug = ?, sku = ?, category_slug = ?, subtitle = ?, description = ?,
+			title = ?, slug = ?, sku = ?, category_slug = ?, subcategory_slug = ?, subtitle = ?, description = ?,
 			base_price = ?, compare_at_price = ?, badge = ?,
 			images_json = ?, finishes_json = ?, sizes_json = ?, specs_json = ?,
 			stock = ?, is_featured = ?, is_customizable = ?, is_active = ?,
 			updated_at = CURRENT_TIMESTAMP
 		WHERE id = ?
 	`,
-		p.Title, p.Slug, p.SKU, p.CategorySlug, p.Subtitle, p.Description,
+		p.Title, p.Slug, p.SKU, p.CategorySlug, strings.TrimSpace(p.SubcategorySlug), p.Subtitle, p.Description,
 		p.BasePrice, p.CompareAtPrice, p.Badge,
 		string(imgs), string(finishes), string(sizes), string(specs),
 		p.Stock, feat, custom, active, id,
@@ -391,9 +392,10 @@ func (h *AdminHandler) CreateCategory(w http.ResponseWriter, r *http.Request) {
 	if strings.TrimSpace(c.Slug) == "" {
 		c.Slug = slugify(c.Name)
 	}
+	c.ParentSlug = strings.TrimSpace(c.ParentSlug)
 	id, err := h.DB.InsertID(
-		`INSERT INTO categories (name, slug, description, image_url, sort_order) VALUES (?, ?, ?, ?, ?)`,
-		c.Name, c.Slug, c.Description, c.ImageURL, c.SortOrder,
+		`INSERT INTO categories (name, slug, parent_slug, description, image_url, sort_order) VALUES (?, ?, ?, ?, ?, ?)`,
+		c.Name, c.Slug, c.ParentSlug, c.Description, c.ImageURL, c.SortOrder,
 	)
 	if err != nil {
 		writeError(w, http.StatusBadRequest, "failed to create category")

@@ -442,6 +442,129 @@ func Seed(conn *DB, cfg config.Config) error {
 		}
 	}
 
+	return EnsureFrontendTaxonomy(conn)
+}
+
+// EnsureFrontendTaxonomy guarantees every category and subcategory shown on the
+// storefront exists in the backend/admin database without overwriting user edits.
+func EnsureFrontendTaxonomy(conn *DB) error {
+	taxonomy := []models.Category{
+		// Main Categories (including Home Page 6 + MegaMenu segments)
+		{Name: "Wedding", Slug: "wedding", ParentSlug: "", Description: "Bespoke Nikahnama heirloom frames and wedding keepsake gifts crafted in Dhaka.", ImageURL: "/images/curated/nikahnama-frame.jpg", SortOrder: 1},
+		{Name: "Islamic Gifts", Slug: "islamic-gifts", ParentSlug: "", Description: "Sacred Quranic calligraphy frames, 4 Qul editions, and meaningful Islamic gifts.", ImageURL: "/images/shobdeal/4-qul-collection.jpg", SortOrder: 2},
+		{Name: "Curated Hampers", Slug: "gift-hampers", ParentSlug: "", Description: "Thoughtful satin-ribboned gift hampers ready for Eid, weddings, and housewarmings.", ImageURL: "/images/curated/corporate-hamper.jpg", SortOrder: 3},
+		{Name: "Home Décor & Frames", Slug: "home-decor-frames", ParentSlug: "", Description: "Museum-grade prints and architectural gallery frames in four solid wood finishes.", ImageURL: "/images/shobdeal/beyond-the-horizon.jpg", SortOrder: 4},
+		{Name: "Personalized Gifts", Slug: "personalized-gifts", ParentSlug: "", Description: "Custom memory photo frames, name engravings, and personalized keepsakes.", ImageURL: "/images/shobdeal/custom-memory-frame.jpg", SortOrder: 5},
+		{Name: "Housewarming", Slug: "housewarming", ParentSlug: "", Description: "Coordinated multi-frame gallery trios and interior gifts for new homes.", ImageURL: "/images/shobdeal/gallery-trio.jpg", SortOrder: 6},
+		{Name: "Chocolates", Slug: "chocolates", ParentSlug: "", Description: "Artisanal chocolate assortments crafted for gifting.", ImageURL: "/images/curated/corporate-hamper.jpg", SortOrder: 7},
+		{Name: "Pantry", Slug: "pantry", ParentSlug: "", Description: "Small-batch pantry staples selected for thoughtful tables and gifts.", ImageURL: "/images/shobdeal/custom-memory-frame.jpg", SortOrder: 8},
+		{Name: "Books", Slug: "books", ParentSlug: "", Description: "Curated titles for personal libraries, study, and gifting.", ImageURL: "/images/curated/islamic-calligraphy.jpg", SortOrder: 9},
+		{Name: "Wooden Engraved", Slug: "wooden-engraved", ParentSlug: "", Description: "Custom engraved wood keepsakes and monogrammed leather gift sets.", ImageURL: "/images/shobdeal/corporate-gift-diary.jpg", SortOrder: 10},
+		{Name: "Corporate & Gift Boxes", Slug: "corporate-gifting", ParentSlug: "", Description: "Branded leather journals, executive gift boxes & personalized corporate suites.", ImageURL: "/images/curated/corporate-hamper.jpg", SortOrder: 11},
+
+		// Home Décor & Frames -> Art & Space Sub-Categories
+		{Name: "Ancient", Slug: "ancient", ParentSlug: "home-decor-frames", Description: "Classical and heritage art prints framed in solid wood.", ImageURL: "/images/shobdeal/cover-gallery.jpg", SortOrder: 101},
+		{Name: "Medieval", Slug: "medieval", ParentSlug: "home-decor-frames", Description: "Archival historical motifs and geometric studies.", ImageURL: "/images/shobdeal/cover-gallery.jpg", SortOrder: 102},
+		{Name: "Modern", Slug: "modern", ParentSlug: "home-decor-frames", Description: "Clean contemporary interior artwork behind crystal glass.", ImageURL: "/images/curated/stories-of-soul.jpg", SortOrder: 103},
+		{Name: "Abstract", Slug: "abstract", ParentSlug: "home-decor-frames", Description: "Warm terracotta and monochrome abstract editions.", ImageURL: "/images/curated/stories-of-soul.jpg", SortOrder: 104},
+		{Name: "Paintings", Slug: "paintings", ParentSlug: "home-decor-frames", Description: "Fine art and coastal prints framed in four wood finishes.", ImageURL: "/images/shobdeal/beyond-the-horizon.jpg", SortOrder: 105},
+		{Name: "Living Room", Slug: "living-room", ParentSlug: "home-decor-frames", Description: "Coordinated frames styled for living rooms and lounges.", ImageURL: "/images/shobdeal/gallery-trio.jpg", SortOrder: 106},
+		{Name: "Bedroom", Slug: "bedroom", ParentSlug: "home-decor-frames", Description: "Calm prints and muted palettes for bedrooms.", ImageURL: "/images/shobdeal/beyond-the-horizon.jpg", SortOrder: 107},
+		{Name: "Kids Room", Slug: "kids-room", ParentSlug: "home-decor-frames", Description: "Playful and gentle wall art for nurseries and kids rooms.", ImageURL: "/images/shobdeal/custom-memory-frame.jpg", SortOrder: 108},
+		{Name: "Frame Sets", Slug: "frame-sets", ParentSlug: "home-decor-frames", Description: "Matched diptychs, trios, and coordinated frame sets.", ImageURL: "/images/shobdeal/gallery-trio.jpg", SortOrder: 109},
+		{Name: "Gallery Walls", Slug: "gallery-walls", ParentSlug: "home-decor-frames", Description: "Multi-piece architectural wall curations.", ImageURL: "/images/shobdeal/cover-gallery.jpg", SortOrder: 110},
+
+		// Islamic Gifts -> Islamic Sub-Categories
+		{Name: "Calligraphy", Slug: "calligraphy", ParentSlug: "islamic-gifts", Description: "Traditional and architectural Arabic calligraphy wall frames.", ImageURL: "/images/shobdeal/4-qul-collection.jpg", SortOrder: 201},
+		{Name: "Ayat & Dua", Slug: "ayat-dua", ParentSlug: "islamic-gifts", Description: "Quranic Ayat and daily Dua frames for calm sanctuary.", ImageURL: "/images/curated/islamic-calligraphy.jpg", SortOrder: 202},
+		{Name: "Islamic Abstract Art", Slug: "islamic-abstract-art", ParentSlug: "islamic-gifts", Description: "Contemporary Islamic geometric and abstract wall pieces.", ImageURL: "/images/shobdeal/4-qul-collection.jpg", SortOrder: 203},
+
+		// Personalized Gifts -> Personal Sub-Categories
+		{Name: "Nikah Nama", Slug: "nikah-nama", ParentSlug: "personalized-gifts", Description: "Custom typeset Nikahnama heirloom frames.", ImageURL: "/images/curated/nikahnama-frame.jpg", SortOrder: 301},
+		{Name: "Kids Frames", Slug: "kids-frames", ParentSlug: "personalized-gifts", Description: "Custom baby birth stats and kids keepsake frames.", ImageURL: "/images/shobdeal/custom-memory-frame.jpg", SortOrder: 302},
+		{Name: "Photo Frames", Slug: "photo-frames", ParentSlug: "personalized-gifts", Description: "Personalized photo and memory frames with protective glass.", ImageURL: "/images/shobdeal/custom-memory-frame.jpg", SortOrder: 303},
+		{Name: "Family Frames", Slug: "family-frames", ParentSlug: "personalized-gifts", Description: "Heirloom family portrait and milestone wall frames.", ImageURL: "/images/shobdeal/custom-memory-frame.jpg", SortOrder: 304},
+		{Name: "Custom Frames", Slug: "custom-frames", ParentSlug: "personalized-gifts", Description: "Bespoke sizes, text, and custom framing orders.", ImageURL: "/images/curated/nikahnama-frame.jpg", SortOrder: 305},
+
+		// Wedding & Housewarming Sub-Categories
+		{Name: "Wedding & Nikah Gift Hampers", Slug: "wedding-nikah", ParentSlug: "wedding", Description: "Wedding hampers paired with custom Nikahnama frames.", ImageURL: "/images/curated/nikahnama-frame.jpg", SortOrder: 401},
+		{Name: "Housewarming Hampers", Slug: "housewarming-hampers", ParentSlug: "housewarming", Description: "Curated home gifting sets for new houses.", ImageURL: "/images/shobdeal/gallery-trio.jpg", SortOrder: 402},
+
+		// Wooden Engraved Sub-Categories
+		{Name: "Monogrammed Leather & Wood Keepsakes", Slug: "monogrammed-keepsakes", ParentSlug: "wooden-engraved", Description: "Engraved leather journals and wooden keepsake sets.", ImageURL: "/images/shobdeal/corporate-gift-diary.jpg", SortOrder: 451},
+		{Name: "Custom Engraved Commissions", Slug: "engraved-commissions", ParentSlug: "wooden-engraved", Description: "Custom logo and name engraving commissions.", ImageURL: "/images/shobdeal/corporate-gift-diary.jpg", SortOrder: 452},
+
+		// Gift Hampers Sub-Categories
+		{Name: "Islamic Condolence Gifts", Slug: "condolence", ParentSlug: "gift-hampers", Description: "Thoughtful dua and condolence keepsake hampers.", ImageURL: "/images/curated/islamic-calligraphy.jpg", SortOrder: 501},
+		{Name: "Festive & Occasion Gifting", Slug: "festive-occasion", ParentSlug: "gift-hampers", Description: "Seasonal Eid, Ramadan, and Boishakh gift boxes.", ImageURL: "/images/curated/corporate-hamper.jpg", SortOrder: 502},
+		{Name: "Birthday Gift Hampers", Slug: "birthday", ParentSlug: "gift-hampers", Description: "Curated birthday keepsake and journal gift hampers.", ImageURL: "/images/shobdeal/corporate-gift-diary.jpg", SortOrder: 503},
+		{Name: "Couple & Anniversary Gifts", Slug: "anniversary", ParentSlug: "gift-hampers", Description: "Romantic and milestone gift boxes for couples.", ImageURL: "/images/curated/nikahnama-frame.jpg", SortOrder: 504},
+		{Name: "Aqiqah & Newborn Gifts", Slug: "aqiqah", ParentSlug: "gift-hampers", Description: "Newborn welcome hampers and baby memory frames.", ImageURL: "/images/shobdeal/custom-memory-frame.jpg", SortOrder: 505},
+
+		// Chocolates Sub-Categories
+		{Name: "Assorted Chocolate Boxes", Slug: "assorted", ParentSlug: "chocolates", Description: "Assorted artisanal chocolates in signature gift boxes.", ImageURL: "/images/curated/corporate-hamper.jpg", SortOrder: 601},
+		{Name: "Premium Dark Chocolate", Slug: "dark", ParentSlug: "chocolates", Description: "Single-origin and rich dark chocolate bars and pralines.", ImageURL: "/images/curated/corporate-hamper.jpg", SortOrder: 602},
+		{Name: "Milk Chocolate", Slug: "milk", ParentSlug: "chocolates", Description: "Creamy milk chocolate assortments.", ImageURL: "/images/curated/corporate-hamper.jpg", SortOrder: 603},
+		{Name: "Chocolate & Flowers", Slug: "flowers", ParentSlug: "chocolates", Description: "Paired chocolate gift boxes with floral accents.", ImageURL: "/images/curated/corporate-hamper.jpg", SortOrder: 604},
+
+		// Pantry Sub-Categories
+		{Name: "Premium Dates", Slug: "premium-dates", ParentSlug: "pantry", Description: "Hand-selected gourmet dates in gift-ready boxes.", ImageURL: "/images/shobdeal/custom-memory-frame.jpg", SortOrder: 701},
+		{Name: "Organic Honey", Slug: "organic-honey", ParentSlug: "pantry", Description: "Pure Sundarban and raw flower honey jars.", ImageURL: "/images/shobdeal/custom-memory-frame.jpg", SortOrder: 702},
+		{Name: "Dry Fruits & Nuts", Slug: "dry-fruits", ParentSlug: "pantry", Description: "Roasted nuts, figs, and premium dry fruit assortments.", ImageURL: "/images/shobdeal/custom-memory-frame.jpg", SortOrder: 703},
+		{Name: "Signature Spices", Slug: "spices", ParentSlug: "pantry", Description: "Aromatic whole spices in airtight pantry jars.", ImageURL: "/images/shobdeal/custom-memory-frame.jpg", SortOrder: 704},
+		{Name: "Tea & Coffee", Slug: "tea-coffee", ParentSlug: "pantry", Description: "Artisanal tea blends and specialty roast coffee.", ImageURL: "/images/shobdeal/custom-memory-frame.jpg", SortOrder: 705},
+		{Name: "Ghee & Organic Oils", Slug: "ghee-oils", ParentSlug: "pantry", Description: "Small-batch pure ghee and cold-pressed pantry oils.", ImageURL: "/images/shobdeal/custom-memory-frame.jpg", SortOrder: 706},
+		{Name: "Gourmet Hampers", Slug: "gourmet-hampers", ParentSlug: "pantry", Description: "Curated pantry staple gift hampers.", ImageURL: "/images/curated/corporate-hamper.jpg", SortOrder: 707},
+
+		// Books Sub-Categories
+		{Name: "Islamic Literature — Tafsir, Hadith & Seerah", Slug: "islamic-literature", ParentSlug: "books", Description: "Authentic Tafsir, Hadith, Seerah, and reflection titles.", ImageURL: "/images/curated/islamic-calligraphy.jpg", SortOrder: 801},
+		{Name: "Personal Growth", Slug: "personal-growth", ParentSlug: "books", Description: "Mindfulness, habits, and purposeful living titles.", ImageURL: "/images/shobdeal/corporate-gift-diary.jpg", SortOrder: 802},
+		{Name: "Fiction & Bangla Literature", Slug: "fiction-bangla", ParentSlug: "books", Description: "Classic and contemporary Bangla & world literature.", ImageURL: "/images/shobdeal/corporate-gift-diary.jpg", SortOrder: 803},
+		{Name: "Children's Books", Slug: "childrens", ParentSlug: "books", Description: "Illustrated stories and Islamic learning books for children.", ImageURL: "/images/shobdeal/custom-memory-frame.jpg", SortOrder: 804},
+		{Name: "Poetry", Slug: "poetry", ParentSlug: "books", Description: "Hardcover poetry collections for thoughtful gifting.", ImageURL: "/images/curated/stories-of-soul.jpg", SortOrder: 805},
+		{Name: "Biography & History", Slug: "biography", ParentSlug: "books", Description: "Historical narratives and inspiring biographies.", ImageURL: "/images/curated/islamic-calligraphy.jpg", SortOrder: 806},
+		{Name: "Gift Editions", Slug: "gift-editions", ParentSlug: "books", Description: "Clothbound and keepsake hardcover gift editions.", ImageURL: "/images/shobdeal/corporate-gift-diary.jpg", SortOrder: 807},
+		{Name: "Book & Gift Bundles", Slug: "bundles", ParentSlug: "books", Description: "Books paired with leather journals or wall frames.", ImageURL: "/images/shobdeal/corporate-gift-diary.jpg", SortOrder: 808},
+	}
+
+	insertSQL := `INSERT OR IGNORE INTO categories (name, slug, parent_slug, description, image_url, sort_order) VALUES (?, ?, ?, ?, ?, ?)`
+	if conn.IsPostgres {
+		insertSQL = `INSERT INTO categories (name, slug, parent_slug, description, image_url, sort_order) VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT (slug) DO NOTHING`
+	}
+	for _, c := range taxonomy {
+		if _, err := conn.Exec(insertSQL, c.Name, c.Slug, c.ParentSlug, c.Description, c.ImageURL, c.SortOrder); err != nil {
+			return fmt.Errorf("sync category %s: %w", c.Slug, err)
+		}
+	}
+
+	// Nest legacy category slugs cleanly under their matching parent categories if unset
+	legacyParents := map[string]string{
+		"islamic-calligraphy": "islamic-gifts",
+		"wall-art-frames":     "home-decor-frames",
+		"nikahnama-memory":    "personalized-gifts",
+		"gallery-sets":        "home-decor-frames",
+	}
+	for slug, parent := range legacyParents {
+		_, _ = conn.Exec(`UPDATE categories SET parent_slug = ? WHERE slug = ? AND COALESCE(parent_slug, '') = ''`, parent, slug)
+	}
+
+	// Backfill default subcategories on seeded studio products when unset
+	productSubs := map[string]string{
+		"4-qul-sacred-calligraphy-set":     "calligraphy",
+		"surah-al-kahf-architectural-frame": "ayat-dua",
+		"beyond-the-horizon-coastal-frame":  "paintings",
+		"stories-of-the-soul-abstract-frame": "abstract",
+		"signature-ten-piece-gallery-wall":  "gallery-walls",
+		"bespoke-nikahnama-heirloom-frame":  "nikah-nama",
+		"memory-keepsake-gift-frame":        "photo-frames",
+		"artisan-living-room-gallery-trio":  "living-room",
+		"custom-leather-journal-gift-set":   "monogrammed-keepsakes",
+		"executive-brand-gift-hamper":       "festive-occasion",
+	}
+	for prodSlug, subSlug := range productSubs {
+		_, _ = conn.Exec(`UPDATE products SET subcategory_slug = ? WHERE slug = ? AND COALESCE(subcategory_slug, '') = ''`, subSlug, prodSlug)
+	}
+
 	return nil
 }
 
