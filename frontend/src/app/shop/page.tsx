@@ -111,14 +111,26 @@ function ShopContent() {
 
   const activeSegment = SHOP_SEGMENTS.find((s) => s.id === selectedSeg);
   const activeSubcategory = categories.find((c) => c.slug === selectedSub);
+  const activeCategoryObj = categories.find((c) => c.slug === selectedCat);
   const pageTitle =
     activeSubcategory?.name ||
     activeSegment?.label ||
-    (onlySale
+    (selectedSeg === "wooden-engraved"
+      ? "Wooden Engraved"
+      : onlySale
       ? "Seasonal Sale"
       : selectedCat === "all"
       ? "All Collections"
-      : categories.find((c) => c.slug === selectedCat)?.name || "Collection");
+      : activeCategoryObj?.name || "Collection");
+
+  const pageDescription =
+    activeSubcategory?.description ||
+    activeSegment?.tagline ||
+    (selectedSeg === "wooden-engraved"
+      ? "Custom engraved wooden frames, keepsakes & monogrammed pieces crafted in Dhaka."
+      : "") ||
+    activeCategoryObj?.description ||
+    "Handcrafted wooden glass frames, Islamic calligraphy, and curated gift hampers made in Dhaka.";
 
   const handleSegmentSelect = (segId: string) => {
     setSelectedSeg(segId);
@@ -153,11 +165,34 @@ function ShopContent() {
             {pageTitle}
           </h1>
           <p className="text-xs text-[#57544f] max-w-md leading-relaxed">
-            {activeSegment?.tagline ||
-              "Handcrafted wooden glass frames, Islamic calligraphy, and curated gift hampers made in Dhaka."}
+            {pageDescription}
           </p>
         </div>
       </div>
+
+      {selectedSub && (
+        <div className="mb-6 flex flex-wrap items-center gap-2 text-xs">
+          <span className="text-[#57544f]">Active filter:</span>
+          <button
+            type="button"
+            onClick={() => {
+              setSelectedSub("");
+              const params = new URLSearchParams();
+              if (selectedSeg) params.set("segment", selectedSeg);
+              if (selectedCat !== "all") params.set("category", selectedCat);
+              if (onlySale) params.set("sale", "true");
+              router.replace(
+                params.toString() ? `/shop?${params.toString()}` : "/shop",
+                { scroll: false }
+              );
+            }}
+            className="inline-flex items-center gap-1.5 bg-[#EAE4D8] px-3 py-1 text-[11px] font-medium text-[#242321] hover:bg-[#29453F] hover:text-[#F2EEE6] transition-colors cursor-pointer"
+          >
+            <span>{activeSubcategory?.name || selectedSub}</span>
+            <span aria-hidden="true">×</span>
+          </button>
+        </div>
+      )}
 
       {/* Controls */}
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-8">

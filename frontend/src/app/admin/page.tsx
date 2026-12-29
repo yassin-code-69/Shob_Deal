@@ -87,6 +87,8 @@ export default function AdminDashboardPage() {
   const [inquiries, setInquiries] = useState<CustomInquiry[]>([]);
   const [settings, setSettings] = useState<StoreSettings | null>(null);
   const [journalArticles, setJournalArticles] = useState<JournalArticle[]>([]);
+  const [prodSearch, setProdSearch] = useState("");
+  const [prodCatFilter, setProdCatFilter] = useState("all");
   const [toast, setToast] = useState("");
 
   // Journal Modal State
@@ -220,8 +222,7 @@ export default function AdminDashboardPage() {
     setPTitle("");
     setPSlug("");
     setPSKU("");
-    const mainCats = categories.filter((c) => !c.parentSlug);
-    setPCategory(mainCats[0]?.slug || categories[0]?.slug || "home-decor-frames");
+    setPCategory("");
     setPSubcategory("");
     setPSubtitle("");
     setPDescription("");
@@ -791,20 +792,63 @@ export default function AdminDashboardPage() {
               </button>
             </div>
 
-            <div className="bg-white border border-[#e6e4df] overflow-x-auto">
-              <table className="w-full text-left text-xs">
-                <thead className="bg-[#faf9f7] text-[#5c5c58] uppercase tracking-[0.1em]">
-                  <tr>
-                    <th className="px-5 py-3">Edition</th>
-                    <th className="px-5 py-3">Category</th>
-                    <th className="px-5 py-3">Price</th>
-                    <th className="px-5 py-3">Stock</th>
-                    <th className="px-5 py-3">Flags</th>
-                    <th className="px-5 py-3 text-right">Actions</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-[#efede8]">
-                  {products.map((p) => (
+            {(() => {
+              const filteredAdminProducts = products.filter((p) => {
+                const catOk =
+                  prodCatFilter === "all" ||
+                  p.categorySlug === prodCatFilter ||
+                  p.subcategorySlug === prodCatFilter;
+                const q = prodSearch.trim().toLowerCase();
+                const qOk =
+                  !q ||
+                  p.title.toLowerCase().includes(q) ||
+                  p.sku.toLowerCase().includes(q) ||
+                  (p.categoryName || "").toLowerCase().includes(q);
+                return catOk && qOk;
+              });
+              return (
+                <>
+                  <div className="flex flex-wrap items-center gap-3 bg-white border border-[#e6e4df] p-3">
+                    <input
+                      type="text"
+                      value={prodSearch}
+                      onChange={(e) => setProdSearch(e.target.value)}
+                      placeholder="Search products by name, SKU, or category..."
+                      className="flex-1 min-w-[200px] border border-[#dcdad4] px-3 py-2 text-xs text-[#0a0a0a] focus:border-[#173530] focus:outline-none"
+                    />
+                    <select
+                      value={prodCatFilter}
+                      onChange={(e) => setProdCatFilter(e.target.value)}
+                      className="border border-[#dcdad4] px-3 py-2 text-xs bg-white text-[#0a0a0a]"
+                    >
+                      <option value="all">
+                        All Categories ({products.length})
+                      </option>
+                      {categories.map((c) => (
+                        <option key={c.slug} value={c.slug}>
+                          {c.parentSlug ? `↳ ${c.name}` : c.name}
+                        </option>
+                      ))}
+                    </select>
+                    <span className="text-[11px] text-[#6d6b66] ml-auto">
+                      Showing {filteredAdminProducts.length} of {products.length}
+                    </span>
+                  </div>
+
+                  <div className="bg-white border border-[#e6e4df] overflow-x-auto">
+                    <table className="w-full text-left text-xs">
+                      <thead className="bg-[#faf9f7] text-[#5c5c58] uppercase tracking-[0.1em]">
+                        <tr>
+                          <th className="px-5 py-3">Edition</th>
+                          <th className="px-5 py-3">Category</th>
+                          <th className="px-5 py-3">Price</th>
+                          <th className="px-5 py-3">Stock</th>
+                          <th className="px-5 py-3">Flags</th>
+                          <th className="px-5 py-3 text-right">Actions</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-[#efede8]">
+                        {filteredAdminProducts.map((p) => (
                     <tr key={p.id} className="hover:bg-[#faf9f7]">
                       <td className="px-5 py-3.5">
                         <div className="flex items-center gap-3">
@@ -868,9 +912,22 @@ export default function AdminDashboardPage() {
                       </td>
                     </tr>
                   ))}
+                  {filteredAdminProducts.length === 0 && (
+                    <tr>
+                      <td
+                        colSpan={6}
+                        className="px-5 py-8 text-center text-xs text-[#6d6b66]"
+                      >
+                        No products match your search or category filter.
+                      </td>
+                    </tr>
+                  )}
                 </tbody>
               </table>
             </div>
+                </>
+              );
+            })()}
           </div>
         )}
 
@@ -1590,6 +1647,7 @@ export default function AdminDashboardPage() {
                     Main Category *
                   </label>
                   <select
+                    required
                     value={pCategory}
                     onChange={(e) => {
                       setPCategory(e.target.value);
@@ -1597,6 +1655,9 @@ export default function AdminDashboardPage() {
                     }}
                     className="w-full border border-[#dcdad4] px-3 py-2 bg-white"
                   >
+                    <option value="" disabled>
+                      -- Select Main Category --
+                    </option>
                     {categories
                       .filter((c) => !c.parentSlug)
                       .map((c) => (

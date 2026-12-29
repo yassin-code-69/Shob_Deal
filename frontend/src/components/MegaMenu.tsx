@@ -1,9 +1,11 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
 import { ArrowRight, ChevronRight } from "lucide-react";
+import { api } from "@/lib/api";
+import { JOURNAL_ARTICLES, type JournalArticle } from "@/data/journal";
 import {
   CORPORATE_MENU_COLUMNS,
   JOURNAL_MENU_COLUMNS,
@@ -27,6 +29,23 @@ export function MegaMenu({
   onMouseLeave,
 }: MegaMenuProps) {
   const [activeSegmentId, setActiveSegmentId] = useState<string>("home-decor");
+  const [liveJournals, setLiveJournals] =
+    useState<JournalArticle[]>(JOURNAL_ARTICLES);
+
+  useEffect(() => {
+    api
+      .getJournal()
+      .then((res) => {
+        if (res && res.length > 0) {
+          setLiveJournals(res as JournalArticle[]);
+        }
+      })
+      .catch(() => {});
+  }, []);
+
+  const featuredJournal =
+    liveJournals.find((a) => a.featured) || liveJournals[0] || JOURNAL_ARTICLES[0];
+  const latestPublishedJournals = liveJournals.slice(0, 3);
 
   const activeSegment =
     SHOP_SEGMENTS.find((s) => s.id === activeSegmentId) || SHOP_SEGMENTS[1];
@@ -179,7 +198,7 @@ export function MegaMenu({
 
             {activeMenu === "journal" && (
               <div className="w-full px-8 xl:px-12 py-9 grid grid-cols-12 gap-8 items-start">
-                <div className="col-span-8 grid grid-cols-3 gap-8">
+                <div className="col-span-8 grid grid-cols-4 gap-8">
                   {JOURNAL_MENU_COLUMNS.map((col) => (
                     <ColumnBlock
                       key={col.heading}
@@ -187,26 +206,44 @@ export function MegaMenu({
                       onClose={onClose}
                     />
                   ))}
+                  <ColumnBlock
+                    col={{
+                      heading: "Latest Stories",
+                      headingHref: "/journal",
+                      items: [
+                        ...latestPublishedJournals.map((a) => ({
+                          label: a.title,
+                          href: `/journal/${a.slug}`,
+                        })),
+                        {
+                          label: "All Journal Articles",
+                          href: "/journal",
+                          isEmphasis: true,
+                        },
+                      ],
+                    }}
+                    onClose={onClose}
+                  />
                 </div>
                 <div className="col-span-4">
                   <Link
-                    href="/journal/shop-the-setup"
+                    href={`/journal/${featuredJournal.slug}`}
                     onClick={onClose}
                     className="group block bg-[#EAE4D8] border border-[#242321]/12 overflow-hidden"
                   >
                     <div className="aspect-[4/3] w-full overflow-hidden">
                       <img
-                        src="/images/shobdeal/cover-gallery.jpg"
-                        alt="The Journal Featured Story"
+                        src={featuredJournal.imageUrl}
+                        alt={featuredJournal.title}
                         className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
                       />
                     </div>
                     <div className="p-4">
                       <span className="text-[10px] uppercase tracking-[0.18em] text-[#643940] font-semibold">
-                        Featured Story
+                        Featured Story · {featuredJournal.category}
                       </span>
                       <p className="font-serif text-lg text-[#242321] mt-1">
-                        Composing a 10-Piece Architectural Wall in Dhaka
+                        {featuredJournal.title}
                       </p>
                       <span className="mt-2 inline-flex items-center gap-1 font-serif italic text-sm text-[#29453F]">
                         Read Article <ArrowRight className="h-3 w-3" />

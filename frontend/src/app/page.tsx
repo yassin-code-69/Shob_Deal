@@ -50,9 +50,13 @@ const UPCOMING_OCCASION_SLUGS = [
 ];
 
 function pickMixedProducts(items: Product[], limit: number): Product[] {
-  if (items.length <= limit) return items;
+  const realItems = items.filter(
+    (p) => p.title.trim().toLowerCase() !== "product name"
+  );
+  const pool = realItems.length >= limit ? realItems : items;
+  if (pool.length <= limit) return pool;
   const byCat = new Map<string, Product[]>();
-  for (const p of items) {
+  for (const p of pool) {
     const bucket = byCat.get(p.categorySlug) || [];
     bucket.push(p);
     byCat.set(p.categorySlug, bucket);
@@ -106,19 +110,32 @@ export default function HomePage() {
   }, []);
 
   const visibleCategories = useMemo(() => {
-    const counts = new Map<string, number>();
-    for (const p of products) {
-      counts.set(p.categorySlug, (counts.get(p.categorySlug) || 0) + 1);
+    const childSlugsByParent = new Map<string, string[]>();
+    for (const c of categories) {
+      if (c.parentSlug) {
+        const list = childSlugsByParent.get(c.parentSlug) || [];
+        list.push(c.slug);
+        childSlugsByParent.set(c.parentSlug, list);
+      }
     }
     const catBySlug = new Map(categories.map((c) => [c.slug, c]));
 
     return HOME_CATEGORY_DEFS.map((def) => {
       const apiCat = catBySlug.get(def.slug);
+      const relevantSlugs = new Set([
+        def.slug,
+        ...(childSlugsByParent.get(def.slug) || []),
+      ]);
+      const count = products.filter(
+        (p) =>
+          relevantSlugs.has(p.categorySlug) ||
+          (p.subcategorySlug ? relevantSlugs.has(p.subcategorySlug) : false)
+      ).length;
       return {
         name: def.name,
         slug: def.slug,
         image: apiCat?.imageUrl || def.fallbackImage,
-        count: counts.get(def.slug) || 0,
+        count,
       };
     }).filter((c) => loading || c.count > 0);
   }, [products, categories, loading]);

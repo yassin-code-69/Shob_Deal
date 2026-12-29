@@ -23,6 +23,7 @@ export default function JournalArticlePage() {
   );
   const [related, setRelated] = useState<JournalArticle[]>(fallbackRelated);
   const [loading, setLoading] = useState(!fallbackArticle);
+  const [hasValidProduct, setHasValidProduct] = useState(false);
 
   useEffect(() => {
     if (!slug) return;
@@ -37,6 +38,17 @@ export default function JournalArticlePage() {
       })
       .finally(() => setLoading(false));
   }, [slug]);
+
+  useEffect(() => {
+    if (!article?.relatedProductSlug) {
+      setHasValidProduct(false);
+      return;
+    }
+    api
+      .getProductBySlug(article.relatedProductSlug)
+      .then(() => setHasValidProduct(true))
+      .catch(() => setHasValidProduct(false));
+  }, [article?.relatedProductSlug]);
 
   if (loading && !article) {
     return (
@@ -124,7 +136,7 @@ export default function JournalArticlePage() {
           ))}
         </div>
 
-        {article.relatedProductSlug && (
+        {article.relatedProductSlug && hasValidProduct && (
           <div className="mt-12 bg-[#EAE4D8] border border-[#242321]/14 p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
               <p className="text-[10px] uppercase tracking-[0.18em] text-[#643940] font-semibold">

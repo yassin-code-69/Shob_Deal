@@ -34,8 +34,10 @@ export default function JournalPage() {
   const latest = articles.slice(0, 4);
   const living = articles.filter((a) => a.category === "Home Décor & Styling");
   const gifting = articles.filter((a) => a.category === "Gifting Guides");
-  const guides = articles.filter((a) =>
-    a.subcategoryLabel.toLowerCase().includes("guide")
+  const guides = articles.filter(
+    (a) =>
+      a.category === "Gifting Guides" ||
+      a.subcategoryLabel.toLowerCase().includes("guide")
   );
   const inspiration = articles.filter((a) => a.category === "Art & Meaning");
   const stories = articles.filter((a) => a.category === "Customer Stories");

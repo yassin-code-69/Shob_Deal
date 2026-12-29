@@ -69,8 +69,8 @@ export const SHOP_SEGMENTS: ShopSegment[] = [
         items: [
           { label: "Ancient", href: "/shop?segment=home-decor&sub=ancient" },
           { label: "Medieval", href: "/shop?segment=home-decor&sub=medieval" },
-          { label: "Modern", href: "/products/stories-of-the-soul-abstract-frame" },
-          { label: "Abstract", href: "/products/stories-of-the-soul-abstract-frame" },
+          { label: "Modern", href: "/shop?segment=home-decor&sub=modern" },
+          { label: "Abstract", href: "/shop?segment=home-decor&sub=abstract" },
           { label: "Paintings", href: "/shop?category=wall-art-frames" },
           { label: "View All", href: "/shop?category=wall-art-frames", isEmphasis: true },
         ],
@@ -80,8 +80,8 @@ export const SHOP_SEGMENTS: ShopSegment[] = [
         headingHref: "/shop?category=islamic-calligraphy",
         items: [
           { label: "Calligraphy", href: "/shop?category=islamic-calligraphy" },
-          { label: "Ayat & Dua", href: "/products/surah-al-kahf-architectural-frame" },
-          { label: "Islamic Abstract Art", href: "/products/4-qul-sacred-calligraphy-set" },
+          { label: "Ayat & Dua", href: "/shop?category=islamic-calligraphy&sub=ayat-and-dua" },
+          { label: "Islamic Abstract Art", href: "/shop?category=islamic-calligraphy&sub=islamic-abstract-art" },
           { label: "View All", href: "/shop?category=islamic-calligraphy", isEmphasis: true },
         ],
       },
@@ -89,9 +89,9 @@ export const SHOP_SEGMENTS: ShopSegment[] = [
         heading: "Personal",
         headingHref: "/shop?category=nikahnama-memory",
         items: [
-          { label: "Nikah Nama", href: "/products/bespoke-nikahnama-heirloom-frame" },
+          { label: "Nikah Nama", href: "/shop?category=wedding&sub=nikah-nama" },
           { label: "Kids Frames", href: "/shop?category=nikahnama-memory&sub=kids-frames" },
-          { label: "Photo Frames", href: "/products/memory-keepsake-gift-frame" },
+          { label: "Photo Frames", href: "/shop?category=nikahnama-memory&sub=photo-frames" },
           { label: "Family Frames", href: "/shop?category=nikahnama-memory&sub=family-frames" },
           { label: "Custom Frames", href: "/custom-gifting" },
           { label: "View All", href: "/shop?category=nikahnama-memory", isEmphasis: true },
@@ -101,11 +101,11 @@ export const SHOP_SEGMENTS: ShopSegment[] = [
         heading: "Space",
         headingHref: "/shop?category=gallery-sets",
         items: [
-          { label: "Living Room", href: "/products/artisan-living-room-gallery-trio" },
+          { label: "Living Room", href: "/shop?category=gallery-sets&sub=living-room" },
           { label: "Bedroom", href: "/shop?category=gallery-sets&sub=bedroom" },
           { label: "Kids Room", href: "/shop?category=gallery-sets&sub=kids-room" },
           { label: "Frame Sets", href: "/shop?category=gallery-sets" },
-          { label: "Gallery Walls", href: "/products/signature-ten-piece-gallery-wall" },
+          { label: "Gallery Walls", href: "/shop?category=gallery-sets&sub=gallery-walls" },
           { label: "View All", href: "/shop?category=gallery-sets", isEmphasis: true },
         ],
       },
@@ -115,7 +115,7 @@ export const SHOP_SEGMENTS: ShopSegment[] = [
         items: [
           {
             label: "Monogrammed Leather & Wood Keepsakes",
-            href: "/products/custom-leather-journal-gift-set",
+            href: "/shop?segment=wooden-engraved",
           },
           { label: "Custom Engraved Commissions", href: "/custom-gifting" },
           { label: "View All", href: "/shop?segment=wooden-engraved", isEmphasis: true },
@@ -145,7 +145,7 @@ export const SHOP_SEGMENTS: ShopSegment[] = [
           },
           {
             label: "Wedding & Nikah Gift Hampers",
-            href: "/products/bespoke-nikahnama-heirloom-frame",
+            href: "/shop?category=wedding",
           },
           {
             label: "Festive & Occasion Gifting",
@@ -171,7 +171,7 @@ export const SHOP_SEGMENTS: ShopSegment[] = [
           },
           {
             label: "Housewarming Hampers",
-            href: "/products/artisan-living-room-gallery-trio",
+            href: "/shop?category=housewarming",
           },
           { label: "Sale", href: "/shop?sale=true" },
           {
@@ -301,8 +301,8 @@ export const SHOP_SEGMENTS: ShopSegment[] = [
         headingHref: "/shop?sale=true",
         items: [
           { label: "All Sale", href: "/shop?sale=true", isEmphasis: true },
-          { label: "Gallery Trio Offers", href: "/products/artisan-living-room-gallery-trio" },
-          { label: "Coastal Editions", href: "/products/beyond-the-horizon-coastal-frame" },
+          { label: "Gallery Trio Offers", href: "/shop?sale=true&category=wall-art-frames" },
+          { label: "Coastal Editions", href: "/shop?sale=true&category=home-decor-frames" },
         ],
       },
     ],
@@ -441,7 +441,7 @@ export const GIFTING_OCCASIONS: GiftingOccasion[] = [
     description:
       "Custom memory frames and botanical gallery editions sealed behind protective glass.",
     imageUrl: "/images/shobdeal/custom-memory-frame.jpg",
-    href: "/products/memory-keepsake-gift-frame",
+    href: "/shop?category=personalized-gifts",
   },
   {
     slug: "fathers-day",
@@ -450,7 +450,7 @@ export const GIFTING_OCCASIONS: GiftingOccasion[] = [
     description:
       "Walnut wood frames, monogrammed hardbound diaries, and refined study decor.",
     imageUrl: "/images/curated/islamic-calligraphy.jpg",
-    href: "/products/custom-leather-journal-gift-set",
+    href: "/shop?category=islamic-calligraphy",
   },
   {
     slug: "valentines-day",
