@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { ArrowLeft, ArrowRight, Share2 } from "lucide-react";
 import { api } from "@/lib/api";
+import { FormattedRichText } from "@/components/FormattedRichText";
 import { JOURNAL_ARTICLES, type JournalArticle } from "@/data/journal";
 
 export default function JournalArticlePage() {
@@ -129,9 +130,7 @@ export default function JournalArticlePage() {
               <h2 className="font-serif text-2xl sm:text-3xl text-[#242321]">
                 {sec.heading}
               </h2>
-              <p className="mt-3 text-[15px] text-[#242321]/85 leading-relaxed">
-                {sec.body}
-              </p>
+              <FormattedRichText text={sec.body} className="mt-3" />
             </section>
           ))}
         </div>

@@ -22,6 +22,7 @@ import {
 } from "lucide-react";
 import { api, formatBDT } from "@/lib/api";
 import { BrandLogo } from "@/components/BrandLogo";
+import { JournalRichEditor } from "@/components/JournalRichEditor";
 import type {
   AdminUser,
   Category,
@@ -2180,16 +2181,14 @@ export default function AdminDashboardPage() {
                         </button>
                       )}
                     </div>
-                    <textarea
-                      rows={3}
+                    <JournalRichEditor
                       value={sec.body}
-                      onChange={(e) => {
+                      onChange={(nextBody) => {
                         const copy = [...jSections];
-                        copy[idx].body = e.target.value;
+                        copy[idx].body = nextBody;
                         setJSections(copy);
                       }}
-                      placeholder="Write paragraph content..."
-                      className="w-full border border-[#dcdad4] bg-white px-3 py-1.5"
+                      placeholder="Write paragraph content... Supports Bold, Italic, Lists, Headings & exact spacing (or paste directly from Word/Docs)."
                     />
                   </div>
                 ))}

@@ -143,6 +143,8 @@ export function MegaMenu({
                         className={`${
                           activeSegment.columns.length >= 5
                             ? "col-span-9 grid grid-cols-5 gap-6"
+                            : activeSegment.columns.length === 3
+                            ? "col-span-8 grid grid-cols-3 gap-7"
                             : activeSegment.columns.length === 2
                             ? "col-span-8 grid grid-cols-2 gap-8"
                             : "col-span-8 grid grid-cols-1 gap-6"

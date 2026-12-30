@@ -163,9 +163,6 @@ export default function HomePage() {
         <div className="absolute inset-0 bg-gradient-to-t from-[#242321]/85 via-[#242321]/25 to-transparent pointer-events-none" />
 
         <div className="relative z-10 mx-auto max-w-2xl px-6 pb-14 sm:pb-20 text-center text-[#F2EEE6]">
-          <span className="inline-block bg-[#643940] px-3.5 py-1 text-[10px] font-semibold uppercase tracking-[0.2em] text-[#F2EEE6] mb-4">
-            ShobDeal Dhaka
-          </span>
           <h1 className="font-serif text-4xl sm:text-5xl lg:text-6xl font-normal leading-[1.08]">
             Gifts for Every Occasion
           </h1>

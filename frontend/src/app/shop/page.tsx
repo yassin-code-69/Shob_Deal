@@ -25,7 +25,15 @@ const SEGMENT_TO_CATEGORY_SLUGS: Record<string, string[]> = {
   ],
   "gift-hampers": ["gift-hampers", "personalized-gifts", "nikahnama-memory"],
   "wooden-engraved": ["wooden-engraved", "gift-hampers", "personalized-gifts"],
-  chocolates: ["chocolates"],
+  chocolates: [
+    "chocolates",
+    "flower-collection",
+    "flower-bouquets",
+    "mixed-flower-bouquets",
+    "floral-arrangements",
+    "preserved-flowers",
+    "chocolates-blooms",
+  ],
   pantry: ["pantry"],
   books: ["books"],
   sale: [],
@@ -37,6 +45,8 @@ const LEGACY_CATEGORY_ALIASES: Record<string, string[]> = {
   "nikahnama-memory": ["nikahnama-memory", "wedding", "personalized-gifts"],
   "gallery-sets": ["gallery-sets", "housewarming", "home-decor-frames"],
   "corporate-gifting": ["corporate-gifting", "gift-hampers"],
+  "chocolates-blooms": ["chocolates", "flower-collection"],
+  flowers: ["flower-collection", "flowers"],
 };
 
 function ShopContent() {
@@ -87,7 +97,7 @@ function ShopContent() {
       })
       .then((res) => {
         let filtered = res;
-        if (aliasSlugs) {
+        if (aliasSlugs && !selectedSub) {
           filtered = filtered.filter((p) =>
             aliasSlugs.includes(p.categorySlug)
           );

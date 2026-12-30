@@ -80,7 +80,7 @@ export const SHOP_SEGMENTS: ShopSegment[] = [
         headingHref: "/shop?category=islamic-calligraphy",
         items: [
           { label: "Calligraphy", href: "/shop?category=islamic-calligraphy" },
-          { label: "Ayat & Dua", href: "/shop?category=islamic-calligraphy&sub=ayat-and-dua" },
+          { label: "Ayat & Dua", href: "/shop?category=islamic-calligraphy&sub=ayat-dua" },
           { label: "Islamic Abstract Art", href: "/shop?category=islamic-calligraphy&sub=islamic-abstract-art" },
           { label: "View All", href: "/shop?category=islamic-calligraphy", isEmphasis: true },
         ],
@@ -185,31 +185,93 @@ export const SHOP_SEGMENTS: ShopSegment[] = [
   },
   {
     id: "chocolates",
-    label: "Chocolates",
+    label: "Chocolates & Blooms",
     href: "/shop?segment=chocolates",
-    tagline: "Artisanal chocolate assortments crafted for gifting.",
+    tagline:
+      "Artisanal chocolate assortments, fresh floral bouquets & curated gift combos.",
     promoImage: "/images/curated/corporate-hamper.jpg",
-    promoTitle: "Build Your Own Chocolate Box",
+    promoTitle: "Build Your Own Chocolate & Gift Box",
     promoDescription:
-      "Pair curated box finishes with personalized ribbon sleeves and notes.",
+      "Pair curated chocolates and floral keepsakes with personalized ribbon sleeves and notes.",
     promoHref: "/build-your-own?tab=chocolate-box",
     columns: [
       {
-        heading: "Chocolate Collections",
-        headingHref: "/shop?segment=chocolates",
+        heading: "Chocolate Collection",
+        headingHref: "/shop?category=chocolates",
         items: [
-          { label: "Assorted Chocolate Boxes", href: "/shop?segment=chocolates&sub=assorted" },
-          { label: "Premium Dark Chocolate", href: "/shop?segment=chocolates&sub=dark" },
+          {
+            label: "Assorted Chocolate Boxes",
+            href: "/shop?segment=chocolates&sub=assorted",
+          },
+          { label: "Dark Chocolate", href: "/shop?segment=chocolates&sub=dark" },
           { label: "Milk Chocolate", href: "/shop?segment=chocolates&sub=milk" },
-          { label: "Festive Collection", href: "/occasions" },
+          {
+            label: "Chocolate Bars",
+            href: "/shop?segment=chocolates&sub=chocolate-bars",
+          },
+          {
+            label: "Festive Chocolates",
+            href: "/shop?segment=chocolates&sub=festive-chocolates",
+          },
+          {
+            label: "Homemade Chocolate",
+            href: "/shop?segment=chocolates&sub=homemade-chocolate",
+          },
+          {
+            label: "All Chocolates",
+            href: "/shop?category=chocolates",
+            isEmphasis: true,
+          },
         ],
       },
       {
-        heading: "Gifting & Custom",
+        heading: "Flower Collection",
+        headingHref: "/shop?category=flower-collection",
         items: [
-          { label: "Corporate Chocolates", href: "/corporate" },
-          { label: "Chocolate & Flowers", href: "/shop?segment=chocolates&sub=flowers" },
-          { label: "All Chocolates", href: "/shop?segment=chocolates", isEmphasis: true },
+          {
+            label: "Flower Bouquets",
+            href: "/shop?segment=chocolates&sub=flower-bouquets",
+          },
+          {
+            label: "Mixed Flower Bouquets",
+            href: "/shop?segment=chocolates&sub=mixed-flower-bouquets",
+          },
+          {
+            label: "Floral Arrangements",
+            href: "/shop?segment=chocolates&sub=floral-arrangements",
+          },
+          {
+            label: "Preserved Flowers",
+            href: "/shop?segment=chocolates&sub=preserved-flowers",
+          },
+          {
+            label: "All Flowers",
+            href: "/shop?category=flower-collection",
+            isEmphasis: true,
+          },
+        ],
+      },
+      {
+        heading: "Combos & Collections",
+        headingHref: "/shop?segment=chocolates",
+        items: [
+          {
+            label: "Chocolate & Flower Combos",
+            href: "/shop?segment=chocolates&sub=flowers",
+          },
+          {
+            label: "Curated Gift Sets",
+            href: "/shop?segment=chocolates&sub=curated-gift-sets",
+          },
+          {
+            label: "Special Occasion Collections",
+            href: "/shop?segment=chocolates&sub=special-occasion-collections",
+          },
+          {
+            label: "All Collections",
+            href: "/shop?segment=chocolates",
+            isEmphasis: true,
+          },
         ],
       },
     ],

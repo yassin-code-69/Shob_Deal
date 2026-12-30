@@ -90,12 +90,40 @@ func (h *PublicHandler) ListProducts(w http.ResponseWriter, r *http.Request) {
 	var args []interface{}
 
 	if category != "" && category != "all" {
-		query += ` AND (p.category_slug = ? OR p.subcategory_slug = ? OR p.category_slug IN (SELECT slug FROM categories WHERE parent_slug = ?))`
-		args = append(args, category, category, category)
+		switch category {
+		case "wall-art-frames":
+			if subcategory != "" {
+				query += ` AND (p.category_slug IN ('wall-art-frames', 'home-decor-frames') OR p.subcategory_slug = 'wall-art-frames')`
+			} else {
+				query += ` AND (p.category_slug IN ('wall-art-frames', 'home-decor-frames') OR p.subcategory_slug = 'wall-art-frames' OR p.category_slug IN (SELECT slug FROM categories WHERE parent_slug = 'wall-art-frames'))`
+			}
+		case "islamic-calligraphy":
+			if subcategory != "" {
+				query += ` AND (p.category_slug IN ('islamic-calligraphy', 'islamic-gifts', 'home-decor-frames') OR p.subcategory_slug = 'islamic-calligraphy')`
+			} else {
+				query += ` AND (p.category_slug IN ('islamic-calligraphy', 'islamic-gifts') OR p.subcategory_slug = 'islamic-calligraphy' OR p.category_slug IN (SELECT slug FROM categories WHERE parent_slug IN ('islamic-calligraphy', 'islamic-gifts')))`
+			}
+		case "chocolates":
+			query += ` AND (p.category_slug IN ('chocolates', 'chocolates-blooms') OR p.subcategory_slug IN ('chocolates', 'assorted', 'dark', 'milk', 'chocolate-bars', 'festive-chocolates', 'homemade-chocolate'))`
+		case "flower-collection", "flowers":
+			query += ` AND (p.category_slug IN ('flower-collection', 'flowers') OR p.subcategory_slug IN ('flowers', 'flower-bouquets', 'mixed-flower-bouquets', 'floral-arrangements', 'preserved-flowers') OR p.category_slug IN (SELECT slug FROM categories WHERE parent_slug = 'flower-collection'))`
+		default:
+			query += ` AND (p.category_slug = ? OR p.subcategory_slug = ? OR p.category_slug IN (SELECT slug FROM categories WHERE parent_slug = ?))`
+			args = append(args, category, category, category)
+		}
 	}
 	if subcategory != "" {
-		query += ` AND (p.subcategory_slug = ? OR p.category_slug = ?)`
-		args = append(args, subcategory, subcategory)
+		switch subcategory {
+		case "abstract":
+			query += ` AND (p.subcategory_slug IN ('abstract', 'islamic-abstract-art') OR p.category_slug = 'abstract' OR LOWER(p.title) LIKE '%abstract%')`
+		case "islamic-abstract-art":
+			query += ` AND (p.subcategory_slug = 'islamic-abstract-art' OR p.category_slug = 'islamic-abstract-art' OR ((p.category_slug IN ('islamic-calligraphy', 'islamic-gifts', 'home-decor-frames') OR p.subcategory_slug = 'islamic-calligraphy') AND LOWER(p.title) LIKE '%abstract%'))`
+		case "ayat-dua", "ayat-and-dua":
+			query += ` AND (p.subcategory_slug IN ('ayat-dua', 'ayat-and-dua') OR p.category_slug IN ('ayat-dua', 'ayat-and-dua'))`
+		default:
+			query += ` AND (p.subcategory_slug = ? OR p.category_slug = ?)`
+			args = append(args, subcategory, subcategory)
+		}
 	}
 	if featured == "true" || featured == "1" {
 		query += ` AND p.is_featured = 1`

@@ -102,14 +102,6 @@ export function Navbar() {
 
             <div className="flex-1 text-center truncate">
               <span>{settings.announcementText}</span>
-              <span className="hidden sm:inline"> · </span>
-              <button
-                type="button"
-                onClick={() => setActiveModal("newsletter")}
-                className="hidden sm:inline underline underline-offset-4 hover:text-white cursor-pointer"
-              >
-                The ShobDeal Edit
-              </button>
             </div>
 
             <div className="hidden md:flex items-center gap-5 shrink-0">

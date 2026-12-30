@@ -370,7 +370,7 @@ export function GlobalModals() {
                     You&apos;re on The List
                   </h2>
                   <p className="text-xs text-[#57544f]">
-                    Welcome to The ShobDeal Edit. Watch your inbox for our next
+                    Thank you for subscribing. Watch your inbox for our next
                     journal letter and seasonal collection release.
                   </p>
                   <button
@@ -388,7 +388,7 @@ export function GlobalModals() {
                     Newsletter
                   </div>
                   <h2 className="font-serif text-3xl text-[#242321] mt-1">
-                    The ShobDeal Edit
+                    Join Our Mailing List
                   </h2>
                   <p className="mt-2 text-xs text-[#57544f] leading-relaxed">
                     Receive seasonal interior notes, new frame launches, and

@@ -145,11 +145,11 @@ export function Footer() {
             </div>
           </div>
 
-          {/* Col 4-6: Newsletter ("The ShobDeal Edit") + Social Media */}
+          {/* Col 4-6: Newsletter + Social Media */}
           <div className="col-span-2 sm:col-span-3 lg:col-span-3 flex flex-col justify-between space-y-6">
             <div className="max-w-md">
               <h3 className="font-serif text-2xl text-[#F2EEE6]">
-                The ShobDeal Edit
+                Newsletter
               </h3>
               <p className="mt-2 text-xs text-[#F2EEE6]/75 leading-relaxed">
                 Receive notes on new frame collections, gifting occasion

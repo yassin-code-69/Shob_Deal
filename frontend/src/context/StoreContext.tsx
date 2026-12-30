@@ -48,7 +48,7 @@ const defaultSettings: StoreSettings = {
   brandName: "ShobDeal",
   announcementText:
     "Nationwide Delivery Across Bangladesh · Bespoke Framing & Curated Gifting",
-  promoStripText: "Join The ShobDeal Edit for seasonal releases & guides",
+  promoStripText: "Subscribe for seasonal releases & gifting guides",
   whatsappNumber: "+8801339612617",
   supportEmail: "info.shobdeal@gmail.com",
   storeAddress: "South Banasree, Block-G, Dhaka 1219, Bangladesh",
